@@ -1,4 +1,5 @@
 /** Official-ish Bangladesh extent (BBS / HDX admin boundaries), padded slightly for map chrome. */
+/** National outline used to hide neighboring countries: geoBoundaries BGD ADM0, CC0. */
 export const BANGLADESH_SW: [number, number] = [20.55, 88.0];
 export const BANGLADESH_NE: [number, number] = [26.7, 92.7];
 

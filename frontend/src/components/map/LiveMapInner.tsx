@@ -14,6 +14,7 @@ import {
   BANGLADESH_SW,
   isInBangladesh,
 } from "@/lib/geo/bangladesh";
+import bangladeshOutline from "@/lib/geo/bangladesh-outline.json";
 import { useI18n } from "@/lib/i18n";
 import { statusLabel } from "@/lib/statusLabel";
 import { routingWaypoints } from "@/lib/roadWaypoints";
@@ -27,6 +28,60 @@ type RouteLine = {
 };
 
 const BD_BOUNDS = L.latLngBounds(BANGLADESH_SW, BANGLADESH_NE);
+
+function bangladeshExteriorRings(): Array<Array<[number, number]>> {
+  const geometry = bangladeshOutline.features[0]?.geometry;
+  if (!geometry || geometry.type !== "MultiPolygon") return [];
+  return geometry.coordinates.map((polygon) =>
+    polygon[0].map(([lng, lat]) => [lat, lng] as [number, number]),
+  );
+}
+
+function BangladeshOnly() {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!map.getPane("bd-outside")) {
+      const pane = map.createPane("bd-outside");
+      pane.style.zIndex = "350";
+      pane.style.pointerEvents = "none";
+    }
+    const holes = bangladeshExteriorRings();
+    if (!holes.length) return;
+    // Wider than any view the map can open, so India and Myanmar stay blank.
+    const outer: Array<[number, number]> = [
+      [5, 60],
+      [40, 60],
+      [40, 120],
+      [5, 120],
+    ];
+    const mask = L.polygon([outer, ...holes], {
+      pane: "bd-outside",
+      stroke: false,
+      fillColor: "#ffffff",
+      fillOpacity: 1,
+      fillRule: "evenodd",
+      interactive: false,
+    });
+    const border = L.geoJSON(bangladeshOutline as GeoJSON.GeoJsonObject, {
+      pane: "bd-outside",
+      interactive: false,
+      style: {
+        color: brand.primaryActive,
+        weight: 2,
+        fill: false,
+      },
+    });
+    mask.addTo(map);
+    border.addTo(map);
+    return () => {
+      map.removeLayer(mask);
+      map.removeLayer(border);
+    };
+  }, [map]);
+
+  return null;
+}
 
 function vehicleIcon(statusColor: string, heading = 0, selected = false, issue = false) {
   const size = selected || issue ? 48 : 40;
@@ -344,7 +399,7 @@ export default function LiveMapInner({
           maxBoundsViscosity={1}
           scrollWheelZoom
           worldCopyJump={false}
-          style={{ height: "100%", width: "100%", background: "#e7f0eb" }}
+          style={{ height: "100%", width: "100%", background: "#ffffff" }}
         >
           <TileLayer
             attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · ${t("Bangladesh")}`}
@@ -352,6 +407,7 @@ export default function LiveMapInner({
             bounds={BD_BOUNDS}
             noWrap
           />
+          <BangladeshOnly />
           <MapResize />
           <ZoomLabels />
           <BangladeshView points={points} onReady={() => setViewReady(true)} />
