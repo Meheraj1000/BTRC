@@ -117,66 +117,129 @@ video {
   white-space: normal !important;
 }
 
-.bus-marker {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  color: white;
-  font-size: 11px;
-  font-weight: 700;
-  border: 2px solid white;
-  box-shadow: 0 4px 10px rgba(11, 31, 51, 0.25);
-}
-
-.vehicle-marker-wrap {
+.leaflet-div-icon.vehicle-marker-wrap,
+.leaflet-div-icon.you-marker-wrap,
+.leaflet-div-icon.sos-pin-wrap {
   background: transparent;
   border: none;
 }
 
-.vehicle-marker {
+.ride-marker {
   position: relative;
   display: grid;
   place-items: center;
-  transform-origin: center center;
+  color: var(--status, #006747);
 }
 
-.vehicle-marker-ring {
+.ride-marker-shadow {
   position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  border: 3px solid var(--status, #006747);
-  box-shadow:
-    0 0 0 2px #ffffff,
-    0 6px 14px rgba(11, 31, 51, 0.28);
+  left: 50%;
+  bottom: 8%;
+  width: 34%;
+  height: 10%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: rgba(11, 31, 51, 0.35);
+  filter: blur(0.6px);
+}
+
+.ride-marker-glow {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 78%;
+  height: 46%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
   pointer-events: none;
 }
 
-.vehicle-marker.is-selected .vehicle-marker-ring {
-  border-width: 4px;
-  box-shadow:
-    0 0 0 3px #ffffff,
-    0 0 0 5px color-mix(in srgb, var(--status, #006747) 45%, transparent),
-    0 8px 18px rgba(11, 31, 51, 0.35);
+.ride-marker.is-selected .ride-marker-glow {
+  background: color-mix(in srgb, var(--status, #006747) 28%, transparent);
 }
 
-.vehicle-marker.is-issue .vehicle-marker-ring {
-  border-color: #da291c;
-  border-width: 4px;
-  animation: vehicle-issue-pulse 1.6s ease-out infinite;
+.ride-marker.is-issue .ride-marker-glow {
+  background: rgba(218, 41, 28, 0.28);
+  animation: ride-issue-pulse 1.6s ease-out infinite;
 }
 
-@keyframes vehicle-issue-pulse {
-  0% { box-shadow: 0 0 0 2px #ffffff, 0 0 0 0 rgba(218, 41, 28, 0.55); }
-  70% { box-shadow: 0 0 0 2px #ffffff, 0 0 0 12px rgba(218, 41, 28, 0); }
-  100% { box-shadow: 0 0 0 2px #ffffff, 0 0 0 0 rgba(218, 41, 28, 0); }
+.ride-marker-vehicle {
+  position: relative;
+  width: 26px;
+  height: 46px;
+  overflow: visible;
+  transform: rotate(var(--heading, 0deg));
+  transform-origin: center center;
+  filter: drop-shadow(0 2px 2px rgba(11, 31, 51, 0.35));
+}
+
+.ride-marker.is-selected .ride-marker-vehicle {
+  width: 30px;
+  height: 52px;
+}
+
+.you-marker {
+  position: relative;
+  width: 28px;
+  height: 28px;
+}
+
+.you-marker-pulse,
+.you-marker-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+}
+
+.you-marker-pulse {
+  width: 26px;
+  height: 26px;
+  background: rgba(26, 115, 232, 0.22);
+  animation: you-pulse 2s ease-out infinite;
+}
+
+.you-marker-dot {
+  width: 14px;
+  height: 14px;
+  background: #1a73e8;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(11, 31, 51, 0.35);
+}
+
+.sos-pin {
+  width: 32px;
+  height: 42px;
+  filter: drop-shadow(0 3px 4px rgba(11, 31, 51, 0.28));
+}
+
+.sos-pin svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes ride-issue-pulse {
+  0% { transform: translate(-50%, -50%) scale(0.7); opacity: 0.7; }
+  70% { transform: translate(-50%, -50%) scale(1.35); opacity: 0; }
+  100% { transform: translate(-50%, -50%) scale(0.7); opacity: 0; }
+}
+
+@keyframes you-pulse {
+  0% { transform: translate(-50%, -50%) scale(0.65); opacity: 0.7; }
+  100% { transform: translate(-50%, -50%) scale(1.15); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vehicle-marker.is-issue .vehicle-marker-ring {
+  .ride-marker.is-issue .ride-marker-glow,
+  .you-marker-pulse {
     animation: none;
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 6px rgba(218, 41, 28, 0.5);
+  }
+
+  .ride-marker.is-issue .ride-marker-glow {
+    opacity: 1;
+    transform: translate(-50%, -50%);
   }
 
   .animate-fade-up,
@@ -218,17 +281,6 @@ table.data tbody tr.is-issue td {
 
 table.data tbody tr.is-issue:hover td {
   background: #f8d4d1;
-}
-
-.vehicle-marker-logo {
-  display: block;
-  width: calc(100% - 6px);
-  height: calc(100% - 6px);
-  border-radius: 999px;
-  transform: rotate(var(--heading, 0deg));
-  transform-origin: center center;
-  pointer-events: none;
-  user-select: none;
 }
 
 .card {

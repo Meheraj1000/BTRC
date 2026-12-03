@@ -84,23 +84,54 @@ function BangladeshOnly() {
 }
 
 function vehicleIcon(statusColor: string, heading = 0, selected = false, issue = false) {
-  const size = selected || issue ? 48 : 40;
+  const size = selected ? 64 : 56;
   return L.divIcon({
     className: "vehicle-marker-wrap",
-    html: `<div class="vehicle-marker ${selected ? "is-selected" : ""} ${issue ? "is-issue" : ""}" style="--status:${statusColor};--heading:${heading}deg;width:${size}px;height:${size}px">
-      <span class="vehicle-marker-ring" aria-hidden="true"></span>
-      <img class="vehicle-marker-logo" src="/vehicle-marker.svg" alt="" width="${size - 6}" height="${size - 6}" draggable="false" />
+    html: `<div class="ride-marker ${selected ? "is-selected" : ""} ${issue ? "is-issue" : ""}" style="--status:${statusColor};--heading:${Number(heading) || 0}deg;width:${size}px;height:${size}px">
+      <span class="ride-marker-glow" aria-hidden="true"></span>
+      <span class="ride-marker-shadow" aria-hidden="true"></span>
+      <svg class="ride-marker-vehicle" viewBox="0 0 36 64" aria-hidden="true">
+        <rect x="1" y="13" width="7" height="12" rx="2.2" fill="#1b2430"/>
+        <rect x="28" y="13" width="7" height="12" rx="2.2" fill="#1b2430"/>
+        <rect x="1" y="40" width="7" height="12" rx="2.2" fill="#1b2430"/>
+        <rect x="28" y="40" width="7" height="12" rx="2.2" fill="#1b2430"/>
+        <rect x="8.5" y="2.5" width="19" height="59" rx="7" fill="currentColor" stroke="#ffffff" stroke-width="1.5"/>
+        <path d="M12.5 7h11a2 2 0 0 1 2 2v6h-15V9a2 2 0 0 1 2-2z" fill="#1b3144"/>
+        <rect x="16.6" y="18" width="2.8" height="28" rx="1" fill="#ffffff" opacity="0.28"/>
+        <rect x="12" y="52" width="4.2" height="2.4" rx="0.8" fill="#ffd0cb"/>
+        <rect x="19.8" y="52" width="4.2" height="2.4" rx="0.8" fill="#ffd0cb"/>
+      </svg>
     </div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -(size / 2) + 4],
+    popupAnchor: [0, -(size / 2) + 6],
+  });
+}
+
+function youIcon() {
+  return L.divIcon({
+    className: "you-marker-wrap",
+    html: `<div class="you-marker" aria-hidden="true"><span class="you-marker-pulse"></span><span class="you-marker-dot"></span></div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    popupAnchor: [0, -16],
+  });
+}
+
+function sosIcon() {
+  return L.divIcon({
+    className: "sos-pin-wrap",
+    html: `<div class="sos-pin" aria-hidden="true"><svg viewBox="0 0 32 42"><path d="M16 41.2S28 27.4 28 17.2A12 12 0 1 0 4 17.2C4 27.4 16 41.2 16 41.2z" fill="#da291c"/><circle cx="16" cy="16.5" r="5.2" fill="#ffffff"/></svg></div>`,
+    iconSize: [32, 42],
+    iconAnchor: [16, 40],
+    popupAnchor: [0, -36],
   });
 }
 
 function colorFor(bus: BusLive) {
   if (busHasIssue(bus)) return brand.error;
-  if (bus.trackingState === "STALE" || bus.complianceStatus === "STALE") return brand.muted;
-  return brand.success;
+  if (bus.trackingState === "STALE" || bus.complianceStatus === "STALE") return "#7b8794";
+  return "#128a5b";
 }
 
 function BangladeshView({
@@ -430,12 +461,7 @@ export default function LiveMapInner({
           {bdUser && (
             <Marker
               position={[bdUser.lat, bdUser.lng]}
-              icon={L.divIcon({
-                className: "",
-                html: `<div class="bus-marker" style="background:${brand.primary}">${t("You")}</div>`,
-                iconSize: [34, 34],
-                iconAnchor: [17, 17],
-              })}
+              icon={youIcon()}
             >
               <Popup>{t("Your current location")}</Popup>
             </Marker>
@@ -443,12 +469,7 @@ export default function LiveMapInner({
           {bdSos && (
             <Marker
               position={[bdSos.lat, bdSos.lng]}
-              icon={L.divIcon({
-                className: "",
-                html: `<div class="bus-marker" style="background:${brand.error}">${bdSos.label ?? t("SOS")}</div>`,
-                iconSize: [40, 40],
-                iconAnchor: [20, 20],
-              })}
+              icon={sosIcon()}
             >
               <Popup>{t("SOS requester location (device or provided). Not vehicle GPS.")}</Popup>
             </Marker>
