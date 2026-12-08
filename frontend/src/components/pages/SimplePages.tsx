@@ -56,6 +56,8 @@ export function MapPage({ allow, title, listenOps = true }: { allow: RoleCode[];
           complianceStatus: row.complianceStatus ? String(row.complianceStatus) : undefined,
           deviationM: row.deviationM == null ? undefined : Number(row.deviationM),
           routeId: row.routeId ? String(row.routeId) : undefined,
+          routeName: row.routeName ? String(row.routeName) : undefined,
+          allowedSpeed: row.allowedSpeed == null ? undefined : Number(row.allowedSpeed),
           dataLabel: String(row.dataLabel ?? "SIMULATED"),
         })),
       );

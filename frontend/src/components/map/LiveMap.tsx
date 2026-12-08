@@ -22,8 +22,13 @@ export function LiveMap(props: {
   routes?: Array<{
     id: string;
     name: string;
+    code?: string;
+    startName?: string;
+    endName?: string;
+    city?: string;
+    allowedSpeed?: number;
     polyline: Array<{ lat: number; lng: number }>;
-    stops?: Array<{ name: string; latitude: number; longitude: number; sequence?: number }>;
+    stops?: Array<{ name: string; latitude: number; longitude: number; sequence?: number; dwellSeconds?: number }>;
   }>;
   userLocation?: { lat: number; lng: number } | null;
   sosLocation?: { lat: number; lng: number; label?: string } | null;

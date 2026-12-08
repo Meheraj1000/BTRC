@@ -19,6 +19,7 @@ type RouteRow = {
   city: string;
   startName: string;
   endName: string;
+  allowedSpeed?: number;
   status: string;
   assignedVehicleCount?: number;
   stops?: Array<{ id?: string; name: string; sequence: number; latitude: number; longitude: number }>;
@@ -229,7 +230,17 @@ export function PassengerRouteDetail({ id }: { id: string }) {
           </div>
           <LiveMap
             buses={[]}
-            routes={[{ id: route.id, name: route.name, polyline: route.polyline ?? [], stops: route.stops }]}
+            routes={[{
+              id: route.id,
+              name: route.name,
+              code: route.code,
+              startName: route.startName,
+              endName: route.endName,
+              city: route.city,
+              allowedSpeed: route.allowedSpeed,
+              polyline: route.polyline ?? [],
+              stops: route.stops,
+            }]}
           />
           <section className="card p-4">
             <h3 className="mb-2 text-sm font-semibold">{t("Stops")}</h3>

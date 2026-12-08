@@ -23,9 +23,28 @@ import type { BusLive } from "@/lib/types";
 type RouteLine = {
   id: string;
   name: string;
+  code?: string;
+  startName?: string;
+  endName?: string;
+  city?: string;
+  allowedSpeed?: number;
   polyline: Array<{ lat: number; lng: number }>;
-  stops?: Array<{ name: string; latitude: number; longitude: number; sequence?: number }>;
+  stops?: Array<{ name: string; latitude: number; longitude: number; sequence?: number; dwellSeconds?: number }>;
 };
+
+function compass(heading: number) {
+  const names = ["North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"] as const;
+  const deg = ((heading % 360) + 360) % 360;
+  return names[Math.round(deg / 45) % 8];
+}
+
+function matchRoute(routes: RouteLine[], bus: BusLive | undefined) {
+  if (!bus) return undefined;
+  return (
+    routes.find((route) => route.id === bus.routeId) ??
+    routes.find((route) => route.name && (route.name === bus.routeName || route.name === bus.bus?.route?.name))
+  );
+}
 
 const BD_BOUNDS = L.latLngBounds(BANGLADESH_SW, BANGLADESH_NE);
 
@@ -346,6 +365,24 @@ function RoadRoutes({ routes }: { routes: RouteLine[] }) {
   );
 }
 
+function FocusRoute({
+  request,
+  routes,
+}: {
+  request: { id: string; n: number } | null;
+  routes: RouteLine[];
+}) {
+  const map = useMap();
+  useEffect(() => {
+    if (!request) return;
+    const route = routes.find((item) => item.id === request.id);
+    if (!route || route.polyline.length < 2) return;
+    const bounds = L.latLngBounds(route.polyline.map((p) => [p.lat, p.lng] as [number, number]));
+    map.fitBounds(bounds, { padding: [32, 32], maxZoom: 13, animate: true });
+  }, [map, request, routes]);
+  return null;
+}
+
 function MapResize() {
   const map = useMap();
   useEffect(() => {
@@ -397,6 +434,8 @@ export default function LiveMapInner({
 }) {
   const { t } = useI18n();
   const [selectedId, setSelectedId] = useState<string | null>(activeBusId ?? null);
+  const [routeFocusId, setRouteFocusId] = useState<string | null>(null);
+  const [fitRequest, setFitRequest] = useState<{ id: string; n: number } | null>(null);
   const [viewReady, setViewReady] = useState(false);
   const [issueDetails, setIssueDetails] = useState<BusIssueDetail[]>([]);
   const [issueLoading, setIssueLoading] = useState(false);
@@ -462,8 +501,21 @@ export default function LiveMapInner({
 
   function choose(busId: string) {
     setSelectedId(busId);
+    const bus = buses.find((item) => item.busId === busId);
+    const matched = matchRoute(bdRoutes, bus);
+    if (matched) setRouteFocusId(matched.id);
     onSelect?.(busId);
   }
+
+  function pickRoute(routeId: string) {
+    setRouteFocusId(routeId);
+    setFitRequest((prev) => ({ id: routeId, n: (prev?.n ?? 0) + 1 }));
+  }
+
+  const focusedRoute = bdRoutes.find((route) => route.id === routeFocusId) ?? matchRoute(bdRoutes, selected);
+  const routeBuses = focusedRoute
+    ? bdBuses.filter((bus) => bus.routeId === focusedRoute.id || bus.routeName === focusedRoute.name || bus.bus?.route?.name === focusedRoute.name)
+    : [];
 
   return (
     <div className="flex flex-col gap-2">
@@ -493,17 +545,54 @@ export default function LiveMapInner({
           <ZoomLabels />
           <BangladeshView points={points} onReady={() => setViewReady(true)} />
           <RoadRoutes routes={bdRoutes} />
+          <FocusRoute request={fitRequest} routes={bdRoutes} />
+          {bdRoutes.map((route) =>
+            route.polyline.length > 1 ? (
+              <Polyline
+                key={`hit-${route.id}`}
+                positions={route.polyline.map((p) => [p.lat, p.lng] as [number, number])}
+                pathOptions={{
+                  color: route.id === focusedRoute?.id ? brand.secondary : brand.primary,
+                  weight: route.id === focusedRoute?.id ? 6 : 16,
+                  opacity: route.id === focusedRoute?.id ? 0.9 : 0.02,
+                }}
+                eventHandlers={{ click: () => pickRoute(route.id) }}
+              >
+                <Popup>
+                  <div className="text-sm">
+                    <div className="font-semibold">{route.code ? `${route.code} · ` : ""}{route.name}</div>
+                    {(route.startName || route.endName) && (
+                      <div>{route.startName ?? "—"} → {route.endName ?? "—"}</div>
+                    )}
+                    <div>
+                      {route.city ? `${route.city} · ` : ""}
+                      {route.stops?.length ?? 0} {t("Stops")}
+                      {route.allowedSpeed != null ? ` · ${t("Limit")} ${route.allowedSpeed} km/h` : ""}
+                    </div>
+                  </div>
+                </Popup>
+              </Polyline>
+            ) : null,
+          )}
           {bdRoutes.flatMap((r) =>
-            (r.stops ?? []).map((stop) => (
+            (r.stops ?? []).map((stop, index, stops) => (
               <CircleMarker
                 key={`${r.id}-${stop.sequence ?? stop.name}`}
                 center={[stop.latitude, stop.longitude]}
                 radius={7}
                 pathOptions={{ color: brand.primaryActive, fillColor: brand.infoBg, fillOpacity: 0.9 }}
+                eventHandlers={{ click: () => pickRoute(r.id) }}
               >
                 <Popup>
-                  {stop.sequence ? `${stop.sequence}. ` : ""}
-                  {stop.name}
+                  <div className="text-sm">
+                    <div className="font-semibold">{r.code ? `${r.code} · ` : ""}{r.name}</div>
+                    <div>
+                      {stop.sequence ? `${stop.sequence}. ` : ""}
+                      {stop.name}
+                      {index === 0 ? ` · ${t("Start")}` : index === stops.length - 1 ? ` · ${t("End")}` : ""}
+                    </div>
+                    {stop.dwellSeconds ? <div>{t("Wait")} {stop.dwellSeconds}s</div> : null}
+                  </div>
                 </Popup>
               </CircleMarker>
             )),
@@ -536,11 +625,23 @@ export default function LiveMapInner({
                 <div className="text-sm">
                   <div className="font-semibold">{b.registrationNo ?? b.bus?.registrationNo ?? b.busId}</div>
                   <div>{b.routeName ?? b.bus?.route?.name ?? t("Unassigned route")}</div>
+                  {(() => {
+                    const route = matchRoute(bdRoutes, b);
+                    const limit = b.allowedSpeed ?? b.bus?.route?.allowedSpeed ?? route?.allowedSpeed;
+                    const fromTo = route?.startName || route?.endName ? `${route?.startName ?? "—"} → ${route?.endName ?? "—"}` : "";
+                    return (
+                      <>
+                        {fromTo ? <div>{fromTo}{route?.city ? ` · ${route.city}` : ""}</div> : null}
+                        <div>
+                          {t("Speed")}: {Number(b.speed).toFixed(1)} km/h
+                          {limit != null ? ` · ${t("Limit")} ${limit} km/h` : ""}
+                          {limit != null && Number(b.speed) > limit ? ` · ${t("Over the limit")}` : ""}
+                        </div>
+                      </>
+                    );
+                  })()}
                   <div>
-                    {t("Speed")}: {Number(b.speed).toFixed(1)} km/h
-                  </div>
-                  <div>
-                    {t("Heading")}: {Number(b.heading ?? 0).toFixed(0)}°
+                    {t("Heading")}: {t(compass(Number(b.heading ?? 0)))} · {Number(b.heading ?? 0).toFixed(0)}°
                   </div>
                   <div>
                     {t("GPS")}: {t(statusLabel(b.trackingState ?? "ONLINE"))}
@@ -573,34 +674,118 @@ export default function LiveMapInner({
           ))}
         </MapContainer>
       </div>
-      {selected && selectedIssue && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm leading-relaxed text-red-950">
-          <div className="font-semibold">{t("Issue details")}</div>
-          <div className="break-all">{selected.registrationNo ?? selected.busId}</div>
-          {issueLoading && <p className="text-xs text-red-800">{t("Loading issue details…")}</p>}
-          <IssueLines issues={shownIssues} />
-          <a
-            className="btn btn-primary mt-2 inline-flex"
-            href={resolveIssueHref(
-              { busId: selected.busId, registrationNo: selected.registrationNo ?? selected.bus?.registrationNo },
-              shownIssues,
-            )}
-          >
-            {t("How to resolve this issue")}
-          </a>
+      {bdRoutes.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {bdRoutes.map((route) => (
+            <button
+              key={route.id}
+              type="button"
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                route.id === focusedRoute?.id
+                  ? "border-[var(--brand-700,#004530)] bg-[var(--brand-700,#004530)] text-white"
+                  : "border-slate-200 bg-white text-slate-700"
+              }`}
+              onClick={() => pickRoute(route.id)}
+            >
+              {route.code ? `${route.code} · ` : ""}
+              {route.name}
+            </button>
+          ))}
         </div>
       )}
-      {selected && !selectedIssue && (
-        <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs leading-relaxed text-slate-600">
-          {t("Selected")} <strong className="break-all">{selected.registrationNo ?? selected.busId}</strong>
-          {" · "}
-          {t(statusLabel(selected.trackingState ?? "ONLINE"))}
-          {selected.complianceStatus ? ` · ${selected.complianceStatus}` : ""}
-          {" · "}
-          {Number(selected.speed).toFixed(1)} km/h
-          {" · "}
-          {selected.timestamp ? new Date(selected.timestamp).toLocaleTimeString() : "—"}
+      {(selected || focusedRoute) && (
+        <div className="grid gap-3 md:grid-cols-2">
+          {selected && (
+            <section className={`rounded-xl border px-3 py-3 text-sm leading-relaxed ${selectedIssue ? "border-red-200 bg-red-50 text-red-950" : "border-slate-200 bg-white text-slate-800"}`}>
+              <div className="font-semibold">{t("Vehicle")}</div>
+              <div className="break-all">{selected.registrationNo ?? selected.bus?.registrationNo ?? selected.busId}</div>
+              {selected.operationalStatus ? <div>{t(statusLabel(selected.operationalStatus))}</div> : null}
+              <div>
+                {t("Speed")}: {Number(selected.speed).toFixed(1)} km/h
+                {(selected.allowedSpeed ?? focusedRoute?.allowedSpeed) != null
+                  ? ` · ${t("Limit")} ${selected.allowedSpeed ?? focusedRoute?.allowedSpeed} km/h`
+                  : ""}
+                {(selected.allowedSpeed ?? focusedRoute?.allowedSpeed) != null &&
+                Number(selected.speed) > Number(selected.allowedSpeed ?? focusedRoute?.allowedSpeed)
+                  ? ` · ${t("Over the limit")}`
+                  : ""}
+              </div>
+              <div>
+                {t("Heading")}: {t(compass(Number(selected.heading ?? 0)))} · {Number(selected.heading ?? 0).toFixed(0)}°
+              </div>
+              <div>{t("GPS")}: {t(statusLabel(selected.trackingState ?? "ONLINE"))}</div>
+              <div>
+                {t("Route")}: {selected.complianceStatus ? t(statusLabel(selected.complianceStatus)) : "—"}
+                {selected.deviationM != null ? ` · ${Math.round(selected.deviationM)} m` : ""}
+              </div>
+              <div>{t("Updated")}: {selected.timestamp ? new Date(selected.timestamp).toLocaleString() : "—"}</div>
+              <div className="text-xs text-slate-500">
+                {Number(selected.latitude).toFixed(5)}, {Number(selected.longitude).toFixed(5)} · {selected.dataLabel ?? selected.source ?? t("SIMULATED")}
+              </div>
+              {selectedIssue && (
+                <>
+                  {issueLoading && <p className="text-xs">{t("Loading issue details…")}</p>}
+                  <IssueLines issues={shownIssues} />
+                  <a
+                    className="btn btn-primary mt-2 inline-flex"
+                    href={resolveIssueHref(
+                      { busId: selected.busId, registrationNo: selected.registrationNo ?? selected.bus?.registrationNo },
+                      shownIssues,
+                    )}
+                  >
+                    {t("How to resolve this issue")}
+                  </a>
+                </>
+              )}
+            </section>
+          )}
+          {focusedRoute && (
+            <section className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm leading-relaxed text-slate-800">
+              <div className="font-semibold">
+                {t("Route")}
+                {focusedRoute.code ? ` · ${focusedRoute.code}` : ""}
+              </div>
+              <div>{focusedRoute.name}</div>
+              {(focusedRoute.startName || focusedRoute.endName) && (
+                <div>{focusedRoute.startName ?? "—"} → {focusedRoute.endName ?? "—"}</div>
+              )}
+              <div>
+                {focusedRoute.city ? `${focusedRoute.city} · ` : ""}
+                {focusedRoute.allowedSpeed != null ? `${t("Limit")} ${focusedRoute.allowedSpeed} km/h · ` : ""}
+                {focusedRoute.stops?.length ?? 0} {t("Stops")}
+              </div>
+              {!!focusedRoute.stops?.length && (
+                <ol className="mt-1 max-h-36 list-decimal space-y-0.5 overflow-auto pl-5 text-xs">
+                  {focusedRoute.stops.map((stop) => (
+                    <li key={`${focusedRoute.id}-${stop.sequence ?? stop.name}`}>
+                      {stop.name}
+                      {stop.dwellSeconds ? ` · ${stop.dwellSeconds}s` : ""}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <div className="mt-2 text-xs font-semibold">{t("Vehicles on this route")}</div>
+              {!routeBuses.length ? (
+                <p className="text-xs text-slate-500">{t("No live vehicles on this route")}</p>
+              ) : (
+                <ul className="mt-1 space-y-1 text-xs">
+                  {routeBuses.map((bus) => (
+                    <li key={bus.busId}>
+                      <button type="button" className="font-semibold text-brand-700 underline" onClick={() => choose(bus.busId)}>
+                        {bus.registrationNo ?? bus.busId}
+                      </button>
+                      {` · ${Number(bus.speed).toFixed(0)} km/h · ${t(compass(Number(bus.heading ?? 0)))}`}
+                      {bus.complianceStatus ? ` · ${t(statusLabel(bus.complianceStatus))}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
         </div>
+      )}
+      {!selected && !focusedRoute && bdRoutes.length > 0 && (
+        <p className="text-xs text-slate-500">{t("Select a bus or a route to see its speed, direction, stops, and where it runs.")}</p>
       )}
     </div>
   );

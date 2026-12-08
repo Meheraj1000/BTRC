@@ -71,6 +71,7 @@ function normalizeLive(row: Record<string, unknown>): BusLive {
     deviationM: row.deviationM == null ? undefined : Number(row.deviationM),
     routeId: row.routeId ? String(row.routeId) : undefined,
     routeName: row.routeName ? String(row.routeName) : undefined,
+    allowedSpeed: row.allowedSpeed == null ? undefined : Number(row.allowedSpeed),
   };
 }
 

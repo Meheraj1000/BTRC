@@ -385,6 +385,22 @@ const bn: Record<string, string> = {
   "You are on this bus. You can report a problem from this page.": "আপনি এই বাসে আছেন। এই পাতা থেকে সমস্যা জানাতে পারেন।",
   "Use the menu to open the part you need. The title of each page says what you can do there.":
     "দরকারি অংশ খুলতে মেনু ব্যবহার করুন। প্রতিটি পাতার শিরোনাম বলে সেখানে কী করা যায়।",
+  North: "উত্তর",
+  Northeast: "উত্তর-পূর্ব",
+  East: "পূর্ব",
+  Southeast: "দক্ষিণ-পূর্ব",
+  South: "দক্ষিণ",
+  Southwest: "দক্ষিণ-পশ্চিম",
+  West: "পশ্চিম",
+  Northwest: "উত্তর-পশ্চিম",
+  "Over the limit": "সীমার বেশি",
+  Start: "শুরু",
+  End: "শেষ",
+  Wait: "অপেক্ষা",
+  "Vehicles on this route": "এই রুটের যান",
+  "No live vehicles on this route": "এই রুটে এখন কোনো যান নেই",
+  "Select a bus or a route to see its speed, direction, stops, and where it runs.":
+    "গতি, দিক, স্টপ ও পথ দেখতে একটি বাস বা রুট বেছে নিন।",
 };
 
 const dictionary: Record<string, string> = {
