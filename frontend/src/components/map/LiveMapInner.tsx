@@ -41,22 +41,22 @@ function BangladeshOnly() {
   const map = useMap();
 
   useEffect(() => {
-    if (!map.getPane("bd-outside")) {
-      const pane = map.createPane("bd-outside");
+    const paneName = "bd-outside";
+    if (!map.getPane(paneName)) {
+      const pane = map.createPane(paneName);
       pane.style.zIndex = "350";
       pane.style.pointerEvents = "none";
     }
     const holes = bangladeshExteriorRings();
     if (!holes.length) return;
-    // Wider than any view the map can open, so India and Myanmar stay blank.
     const outer: Array<[number, number]> = [
-      [5, 60],
-      [40, 60],
-      [40, 120],
-      [5, 120],
+      [0, 70],
+      [40, 70],
+      [40, 110],
+      [0, 110],
     ];
     const mask = L.polygon([outer, ...holes], {
-      pane: "bd-outside",
+      pane: paneName,
       stroke: false,
       fillColor: "#ffffff",
       fillOpacity: 1,
@@ -64,17 +64,19 @@ function BangladeshOnly() {
       interactive: false,
     });
     const border = L.geoJSON(bangladeshOutline as GeoJSON.GeoJsonObject, {
-      pane: "bd-outside",
+      pane: paneName,
       interactive: false,
-      style: {
-        color: brand.primaryActive,
-        weight: 2,
-        fill: false,
-      },
+      style: { color: brand.primaryActive, weight: 2, fill: false },
     });
     mask.addTo(map);
     border.addTo(map);
+    const keepOnTop = () => {
+      mask.bringToFront();
+      border.bringToFront();
+    };
+    map.on("zoomend", keepOnTop);
     return () => {
+      map.off("zoomend", keepOnTop);
       map.removeLayer(mask);
       map.removeLayer(border);
     };
