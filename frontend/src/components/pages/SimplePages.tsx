@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { DashboardView, type DashboardVariant } from "@/components/DashboardView";
 import { LiveMap } from "@/components/map/LiveMap";
 import { ResourceTable } from "@/components/ResourceTable";
 import { Badge, EmptyState, ErrorState } from "@/components/StatCard";
+import { useAuth } from "@/lib/auth";
 import { api, downloadReport } from "@/lib/api";
+import { assignedPlaces } from "@/lib/geo/places";
 import { isEmergencyComplaint } from "@/lib/inbox";
 import { getSocket } from "@/lib/socket";
 import { useI18n } from "@/lib/i18n";
@@ -33,6 +35,8 @@ export function DashPage({ allow, title, variant = "admin" }: { allow: RoleCode[
 
 export function MapPage({ allow, title, listenOps = true }: { allow: RoleCode[]; title: string; listenOps?: boolean }) {
   const { t } = useI18n();
+  const { user } = useAuth();
+  const areas = useMemo(() => assignedPlaces(user), [user]);
   const [buses, setBuses] = useState<BusLive[]>([]);
   const [routes, setRoutes] = useState<Array<{ id: string; name: string; polyline: Array<{ lat: number; lng: number }>; stops?: Array<{ name: string; latitude: number; longitude: number; sequence?: number }> }>>([]);
   useEffect(() => {
@@ -89,7 +93,13 @@ export function MapPage({ allow, title, listenOps = true }: { allow: RoleCode[];
       {!listenOps && (
         <p className="mb-3 text-xs text-slate-500">{t("Public map. GPS is SIMULATED. Markers update over the public Socket.IO channel only.")}</p>
       )}
-      <LiveMap buses={buses} routes={routes} />
+      {areas && areas.length > 0 && (
+        <p className="mb-3 text-sm text-[var(--text-muted)]">
+          <span className="font-semibold text-[var(--text)]">{t("Your assigned place")}: </span>
+          {areas.join(", ")}. {t("Other places stay hidden on this map.")}
+        </p>
+      )}
+      <LiveMap buses={buses} routes={routes} areas={areas} />
     </AppShell>
   );
 }

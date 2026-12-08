@@ -401,6 +401,10 @@ const bn: Record<string, string> = {
   "No live vehicles on this route": "এই রুটে এখন কোনো যান নেই",
   "Select a bus or a route to see its speed, direction, stops, and where it runs.":
     "গতি, দিক, স্টপ ও পথ দেখতে একটি বাস বা রুট বেছে নিন।",
+  "Other places stay hidden on this map.": "এই মানচিত্রে অন্য এলাকা দেখা যায় না।",
+  "Your assigned place": "আপনার নির্ধারিত এলাকা",
+  "This police account has no assigned place yet, so no buses or problems are shown.":
+    "এই পুলিশ অ্যাকাউন্টে এখনো কোনো এলাকা নির্ধারণ করা হয়নি, তাই কোনো বাস বা সমস্যা দেখানো হচ্ছে না।",
 };
 
 const dictionary: Record<string, string> = {

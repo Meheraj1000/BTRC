@@ -3,6 +3,9 @@
 import dynamic from "next/dynamic";
 import "leaflet/dist/leaflet.css";
 import "leaflet-routing-machine/dist/leaflet-routing-machine.css";
+import { useMemo } from "react";
+import { useAuth } from "@/lib/auth";
+import { assignedPlaces } from "@/lib/geo/places";
 import { useI18n } from "@/lib/i18n";
 import type { BusLive } from "@/lib/types";
 
@@ -34,6 +37,14 @@ export function LiveMap(props: {
   sosLocation?: { lat: number; lng: number; label?: string } | null;
   activeBusId?: string | null;
   onSelect?: (busId: string) => void;
+  /** When set, the map is limited to these assigned places. Empty means none are assigned. */
+  areas?: string[];
 }) {
-  return <Inner {...props} />;
+  const { user } = useAuth();
+  const explicitAreas = props.areas;
+  const areas = useMemo(
+    () => (explicitAreas !== undefined ? explicitAreas : assignedPlaces(user)),
+    [explicitAreas, user],
+  );
+  return <Inner {...props} areas={areas} />;
 }

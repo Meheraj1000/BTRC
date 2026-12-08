@@ -15,6 +15,7 @@ import {
   isInBangladesh,
 } from "@/lib/geo/bangladesh";
 import bangladeshOutline from "@/lib/geo/bangladesh-outline.json";
+import { placeRings, pointInPlaces } from "@/lib/geo/places";
 import { useI18n } from "@/lib/i18n";
 import { statusLabel } from "@/lib/statusLabel";
 import { routingWaypoints } from "@/lib/roadWaypoints";
@@ -56,17 +57,22 @@ function bangladeshExteriorRings(): Array<Array<[number, number]>> {
   );
 }
 
-function BangladeshOnly() {
+const COUNTRY_RINGS = bangladeshExteriorRings();
+
+function BangladeshOnly({ rings, areaOnly }: { rings: Array<Array<[number, number]>>; areaOnly: boolean }) {
   const map = useMap();
+  const ringKey = areaOnly
+    ? rings.map((ring) => ring.map((point) => point.join(",")).join(";")).join("|")
+    : "bd";
 
   useEffect(() => {
     const paneName = "bd-outside";
     if (!map.getPane(paneName)) {
       const pane = map.createPane(paneName);
-      pane.style.zIndex = "350";
+      pane.style.zIndex = "450";
       pane.style.pointerEvents = "none";
     }
-    const holes = bangladeshExteriorRings();
+    const holes = rings;
     if (!holes.length) return;
     const outerForView = (): Array<[number, number]> => {
       const bounds = map.getBounds().pad(1.25);
@@ -85,11 +91,19 @@ function BangladeshOnly() {
       fillRule: "evenodd",
       interactive: false,
     });
-    const border = L.geoJSON(bangladeshOutline as GeoJSON.GeoJsonObject, {
-      pane: paneName,
-      interactive: false,
-      style: { color: brand.primaryActive, weight: 2, fill: false },
-    });
+    const border = areaOnly
+      ? L.featureGroup(holes.map((ring) => L.polygon(ring, {
+        pane: paneName,
+        interactive: false,
+        color: brand.primaryActive,
+        weight: 2,
+        fill: false,
+      })))
+      : L.geoJSON(bangladeshOutline as GeoJSON.GeoJsonObject, {
+        pane: paneName,
+        interactive: false,
+        style: { color: brand.primaryActive, weight: 2, fill: false },
+      });
     const clipTiles = () => {
       const pane = map.getPane("tilePane");
       if (!pane) return;
@@ -119,7 +133,7 @@ function BangladeshOnly() {
       map.removeLayer(mask);
       map.removeLayer(border);
     };
-  }, [map]);
+  }, [map, rings, ringKey, areaOnly]);
 
   return null;
 }
@@ -205,9 +219,13 @@ function colorFor(bus: BusLive) {
 
 function BangladeshView({
   points,
+  frame,
+  areaOnly,
   onReady,
 }: {
   points: Array<[number, number]>;
+  frame: L.LatLngBounds;
+  areaOnly: boolean;
   onReady: () => void;
 }) {
   const map = useMap();
@@ -215,37 +233,37 @@ function BangladeshView({
   const fleetFitted = useRef(false);
 
   useEffect(() => {
-    map.setMaxBounds(BD_BOUNDS);
+    const limit = areaOnly ? frame : BD_BOUNDS;
+    map.setMaxBounds(areaOnly ? frame.pad(0.05) : BD_BOUNDS);
     map.setMaxZoom(BANGLADESH_MAX_ZOOM);
 
     if (!countryLocked.current) {
-      // Country-first: never open on a wider South Asia frame.
-      map.fitBounds(BD_BOUNDS, { padding: [8, 8], animate: false });
-      const countryZoom = map.getZoom();
-      map.setMinZoom(Math.max(BANGLADESH_MIN_ZOOM, countryZoom));
+      map.fitBounds(limit, { padding: [8, 8], animate: false });
+      const fitted = map.getZoom();
+      map.setMinZoom(areaOnly ? fitted : Math.max(BANGLADESH_MIN_ZOOM, fitted));
       countryLocked.current = true;
       onReady();
     }
 
-    if (fleetFitted.current) return;
+    if (areaOnly || fleetFitted.current) return;
 
-    const inCountry = points.filter(([lat, lng]) => isInBangladesh(lat, lng));
-    if (inCountry.length >= 2) {
-      map.fitBounds(L.latLngBounds(inCountry), {
+    const inFrame = points.filter(([lat, lng]) => limit.contains(L.latLng(lat, lng)));
+    if (inFrame.length >= 2) {
+      map.fitBounds(L.latLngBounds(inFrame), {
         padding: [36, 36],
         maxZoom: 13,
         animate: false,
       });
       fleetFitted.current = true;
-    } else if (inCountry.length === 1) {
-      map.setView(inCountry[0], 12, { animate: false });
+    } else if (inFrame.length === 1) {
+      map.setView(inFrame[0], Math.max(map.getZoom(), 12), { animate: false });
       fleetFitted.current = true;
     }
 
-    if (!BD_BOUNDS.contains(map.getBounds().pad(-0.01))) {
-      map.fitBounds(BD_BOUNDS, { padding: [8, 8], animate: false });
+    if (!limit.contains(map.getCenter())) {
+      map.fitBounds(limit, { padding: [8, 8], animate: false });
     }
-  }, [map, points, onReady]);
+  }, [map, points, frame, areaOnly, onReady]);
 
   return null;
 }
@@ -424,6 +442,7 @@ export default function LiveMapInner({
   sosLocation,
   activeBusId,
   onSelect,
+  areas,
 }: {
   buses: BusLive[];
   routes?: RouteLine[];
@@ -431,6 +450,7 @@ export default function LiveMapInner({
   sosLocation?: { lat: number; lng: number; label?: string } | null;
   activeBusId?: string | null;
   onSelect?: (busId: string) => void;
+  areas?: string[];
 }) {
   const { t } = useI18n();
   const [selectedId, setSelectedId] = useState<string | null>(activeBusId ?? null);
@@ -440,25 +460,39 @@ export default function LiveMapInner({
   const [issueDetails, setIssueDetails] = useState<BusIssueDetail[]>([]);
   const [issueLoading, setIssueLoading] = useState(false);
 
+  const areaOnly = areas != null;
+  const areaRings = useMemo(() => (areaOnly ? placeRings(areas) : []), [areaOnly, areas]);
+  const areaFrame = useMemo(() => {
+    if (!areaRings.length) return null;
+    return L.latLngBounds(areaRings.flat());
+  }, [areaRings]);
+  const scopedPlaces = areas ?? [];
+  const inScope = (lat: number, lng: number) => (
+    areaOnly ? pointInPlaces(lat, lng, scopedPlaces) : isInBangladesh(lat, lng)
+  );
+
   const bdBuses = useMemo(
-    () => buses.filter((b) => isInBangladesh(Number(b.latitude), Number(b.longitude))),
-    [buses],
+    () => buses.filter((b) => inScope(Number(b.latitude), Number(b.longitude))),
+    [buses, areaOnly, areas],
   );
 
   const bdRoutes = useMemo(
     () =>
       routes
+        .filter((route) => !areaOnly || !route.city || scopedPlaces.some((place) => place.toLowerCase() === route.city!.toLowerCase()))
         .map((r) => ({
           ...r,
-          polyline: (r.polyline ?? []).filter((p) => isInBangladesh(p.lat, p.lng)),
-          stops: (r.stops ?? []).filter((s) => isInBangladesh(s.latitude, s.longitude)),
+          polyline: (r.polyline ?? []).filter((p) => inScope(p.lat, p.lng)),
+          stops: (r.stops ?? []).filter((s) => inScope(s.latitude, s.longitude)),
         }))
         .filter((r) => r.polyline.length > 0 || r.stops.length > 0),
-    [routes],
+    [routes, areaOnly, areas],
   );
 
-  const bdUser = userLocation && isInBangladesh(userLocation.lat, userLocation.lng) ? userLocation : null;
-  const bdSos = sosLocation && isInBangladesh(sosLocation.lat, sosLocation.lng) ? sosLocation : null;
+  const bdUser = userLocation && inScope(userLocation.lat, userLocation.lng) ? userLocation : null;
+  const bdSos = sosLocation && inScope(sosLocation.lat, sosLocation.lng) ? sosLocation : null;
+  const viewBounds = areaFrame ?? BD_BOUNDS;
+  const maskRings = areaFrame ? areaRings : COUNTRY_RINGS;
 
   const points = useMemo(() => {
     const pts: Array<[number, number]> = bdBuses.map((b) => [Number(b.latitude), Number(b.longitude)]);
@@ -517,18 +551,25 @@ export default function LiveMapInner({
     ? bdBuses.filter((bus) => bus.routeId === focusedRoute.id || bus.routeName === focusedRoute.name || bus.bus?.route?.name === focusedRoute.name)
     : [];
 
+  if (areaOnly && !areaFrame) {
+    return (
+      <div className="map-frame grid place-items-center bg-white px-6 text-center text-sm text-[var(--text-muted)]">
+        {t("This police account has no assigned place yet, so no buses or problems are shown.")}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <div className={`map-frame ${viewReady ? "map-view-ready" : "map-view-pending"}`}>
         <MapContainer
-          // Seed center/zoom inside Bangladesh; bounds apply on create so neighbors never flash.
-          center={BANGLADESH_CENTER}
-          zoom={8}
-          bounds={BD_BOUNDS}
+          center={areaFrame ? areaFrame.getCenter() : BANGLADESH_CENTER}
+          zoom={areaFrame ? 11 : 8}
+          bounds={viewBounds}
           boundsOptions={{ padding: [8, 8], animate: false }}
           minZoom={BANGLADESH_MIN_ZOOM}
           maxZoom={BANGLADESH_MAX_ZOOM}
-          maxBounds={BD_BOUNDS}
+          maxBounds={areaFrame ? areaFrame.pad(0.05) : BD_BOUNDS}
           maxBoundsViscosity={1}
           scrollWheelZoom
           worldCopyJump={false}
@@ -537,13 +578,13 @@ export default function LiveMapInner({
           <TileLayer
             attribution={`&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · ${t("Bangladesh")}`}
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            bounds={BD_BOUNDS}
+            bounds={viewBounds}
             noWrap
           />
-          <BangladeshOnly />
+          <BangladeshOnly rings={maskRings} areaOnly={Boolean(areaFrame)} />
           <MapResize />
           <ZoomLabels />
-          <BangladeshView points={points} onReady={() => setViewReady(true)} />
+          <BangladeshView points={points} frame={viewBounds} areaOnly={Boolean(areaFrame)} onReady={() => setViewReady(true)} />
           <RoadRoutes routes={bdRoutes} />
           <FocusRoute request={fitRequest} routes={bdRoutes} />
           {bdRoutes.map((route) =>
