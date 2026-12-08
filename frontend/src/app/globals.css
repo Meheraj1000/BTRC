@@ -165,17 +165,27 @@ video {
 
 .ride-marker-vehicle {
   position: relative;
-  width: 26px;
-  height: 46px;
+  width: 28px;
+  height: 48px;
   overflow: visible;
   transform: rotate(var(--heading, 0deg));
   transform-origin: center center;
-  filter: drop-shadow(0 2px 2px rgba(11, 31, 51, 0.35));
+  filter: drop-shadow(0 0 0.5px #ffffff) drop-shadow(0 3px 3px rgba(11, 31, 51, 0.42));
 }
 
 .ride-marker.is-selected .ride-marker-vehicle {
-  width: 30px;
-  height: 52px;
+  width: 34px;
+  height: 58px;
+}
+
+.ride-marker.is-selected::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 2px solid var(--status, #006747);
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px #ffffff;
+  pointer-events: none;
 }
 
 .you-marker {

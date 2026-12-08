@@ -49,13 +49,16 @@ function BangladeshOnly() {
     }
     const holes = bangladeshExteriorRings();
     if (!holes.length) return;
-    const outer: Array<[number, number]> = [
-      [0, 70],
-      [40, 70],
-      [40, 110],
-      [0, 110],
-    ];
-    const mask = L.polygon([outer, ...holes], {
+    const outerForView = (): Array<[number, number]> => {
+      const bounds = map.getBounds().pad(1.25);
+      return [
+        [bounds.getSouth(), bounds.getWest()],
+        [bounds.getNorth(), bounds.getWest()],
+        [bounds.getNorth(), bounds.getEast()],
+        [bounds.getSouth(), bounds.getEast()],
+      ];
+    };
+    const mask = L.polygon([outerForView(), ...holes], {
       pane: paneName,
       stroke: false,
       fillColor: "#ffffff",
@@ -68,15 +71,32 @@ function BangladeshOnly() {
       interactive: false,
       style: { color: brand.primaryActive, weight: 2, fill: false },
     });
+    const clipTiles = () => {
+      const pane = map.getPane("tilePane");
+      if (!pane) return;
+      const draw = holes
+        .map((ring) => {
+          const pts = ring.map(([lat, lng]) => map.latLngToLayerPoint([lat, lng]));
+          if (pts.length < 3) return "";
+          return `M${pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("L")}Z`;
+        })
+        .join("");
+      pane.style.clipPath = draw ? `path(evenodd, '${draw}')` : "";
+    };
     mask.addTo(map);
     border.addTo(map);
-    const keepOnTop = () => {
+    const refresh = () => {
+      mask.setLatLngs([outerForView(), ...holes]);
+      clipTiles();
       mask.bringToFront();
       border.bringToFront();
     };
-    map.on("zoomend", keepOnTop);
+    refresh();
+    map.on("zoomend moveend resize", refresh);
     return () => {
-      map.off("zoomend", keepOnTop);
+      map.off("zoomend moveend resize", refresh);
+      const pane = map.getPane("tilePane");
+      if (pane) pane.style.clipPath = "";
       map.removeLayer(mask);
       map.removeLayer(border);
     };
@@ -92,16 +112,44 @@ function vehicleIcon(statusColor: string, heading = 0, selected = false, issue =
     html: `<div class="ride-marker ${selected ? "is-selected" : ""} ${issue ? "is-issue" : ""}" style="--status:${statusColor};--heading:${Number(heading) || 0}deg;width:${size}px;height:${size}px">
       <span class="ride-marker-glow" aria-hidden="true"></span>
       <span class="ride-marker-shadow" aria-hidden="true"></span>
-      <svg class="ride-marker-vehicle" viewBox="0 0 36 64" aria-hidden="true">
-        <rect x="1" y="13" width="7" height="12" rx="2.2" fill="#1b2430"/>
-        <rect x="28" y="13" width="7" height="12" rx="2.2" fill="#1b2430"/>
-        <rect x="1" y="40" width="7" height="12" rx="2.2" fill="#1b2430"/>
-        <rect x="28" y="40" width="7" height="12" rx="2.2" fill="#1b2430"/>
-        <rect x="8.5" y="2.5" width="19" height="59" rx="7" fill="currentColor" stroke="#ffffff" stroke-width="1.5"/>
-        <path d="M12.5 7h11a2 2 0 0 1 2 2v6h-15V9a2 2 0 0 1 2-2z" fill="#1b3144"/>
-        <rect x="16.6" y="18" width="2.8" height="28" rx="1" fill="#ffffff" opacity="0.28"/>
-        <rect x="12" y="52" width="4.2" height="2.4" rx="0.8" fill="#ffd0cb"/>
-        <rect x="19.8" y="52" width="4.2" height="2.4" rx="0.8" fill="#ffd0cb"/>
+      <svg class="ride-marker-vehicle" viewBox="0 0 44 76" aria-hidden="true">
+        <g fill="#1a2230">
+          <rect x="2" y="18" width="8" height="14" rx="2.6"/>
+          <rect x="34" y="18" width="8" height="14" rx="2.6"/>
+          <rect x="2" y="46" width="8" height="14" rx="2.6"/>
+          <rect x="34" y="46" width="8" height="14" rx="2.6"/>
+        </g>
+        <g fill="#e7eef3">
+          <rect x="3.6" y="21.4" width="4.8" height="7.2" rx="1.4"/>
+          <rect x="35.6" y="21.4" width="4.8" height="7.2" rx="1.4"/>
+          <rect x="3.6" y="49.4" width="4.8" height="7.2" rx="1.4"/>
+          <rect x="35.6" y="49.4" width="4.8" height="7.2" rx="1.4"/>
+        </g>
+        <path d="M15 8.2c0-3 3.1-5.2 7-5.2s7 2.2 7 5.2l1.6 7.4c.7 2.2 1.4 3.2 1.4 5.1V63c0 4-3.2 7-8 7h-4c-4.8 0-8-3-8-7V20.7c0-1.9.7-2.9 1.4-5.1L15 8.2z" fill="currentColor" stroke="#ffffff" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M16.2 22.5h11.6c1.3 0 2.2 1 2.2 2.2v30.6c0 1.2-.9 2.2-2.2 2.2H16.2c-1.3 0-2.2-1-2.2-2.2V24.7c0-1.2.9-2.2 2.2-2.2z" fill="#f7fafb"/>
+        <path d="M16.4 9.2h11.2c.9 0 1.5.8 1.3 1.6L27.4 16H16.6l-1.5-5.2c-.2-.8.4-1.6 1.3-1.6z" fill="#dff3ff"/>
+        <path d="M22 9.4v6.2" stroke="#8fb8cc" stroke-width="0.7"/>
+        <rect x="15.2" y="5.6" width="3.6" height="2.3" rx="1.1" fill="#fff6c8"/>
+        <rect x="25.2" y="5.6" width="3.6" height="2.3" rx="1.1" fill="#fff6c8"/>
+        <circle cx="14.2" cy="18.5" r="1.5" fill="#d7e0e6"/>
+        <circle cx="29.8" cy="18.5" r="1.5" fill="#d7e0e6"/>
+        <g fill="#173044">
+          <rect x="16.2" y="24.8" width="4.8" height="6.4" rx="1.1"/>
+          <rect x="23" y="24.8" width="4.8" height="6.4" rx="1.1"/>
+          <rect x="16.2" y="33.2" width="4.8" height="6.4" rx="1.1"/>
+          <rect x="23" y="33.2" width="4.8" height="6.4" rx="1.1"/>
+          <rect x="16.2" y="41.6" width="4.8" height="6.4" rx="1.1"/>
+          <rect x="23" y="41.6" width="4.8" height="6.4" rx="1.1"/>
+          <rect x="16.6" y="52.2" width="10.8" height="4.4" rx="1.2"/>
+        </g>
+        <g fill="#ffffff" opacity="0.55">
+          <rect x="16.6" y="25.2" width="1.15" height="5.4" rx="0.5"/>
+          <rect x="23.4" y="25.2" width="1.15" height="5.4" rx="0.5"/>
+          <rect x="16.6" y="33.6" width="1.15" height="5.4" rx="0.5"/>
+          <rect x="23.4" y="33.6" width="1.15" height="5.4" rx="0.5"/>
+        </g>
+        <rect x="15.4" y="64.2" width="3.8" height="2.4" rx="0.8" fill="#ff5a4d"/>
+        <rect x="24.8" y="64.2" width="3.8" height="2.4" rx="0.8" fill="#ff5a4d"/>
       </svg>
     </div>`,
     iconSize: [size, size],
