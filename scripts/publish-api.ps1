@@ -46,18 +46,43 @@ function Test-TunnelHealth([string]$url) {
         --resolve "$($uri.Host):$($uri.Port):$ip" "$url/health" --output NUL
       return $LASTEXITCODE -eq 0
     } catch {
-      Write-Output "Tunnel health check failed: $($_.Exception.Message)"
+      Write-KeepLog "tunnel health check failed: $($_.Exception.Message)"
       return $false
     }
   }
 }
 
+function Test-Docker {
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  docker info --format "{{.ServerVersion}}" 2>$null | Out-Null
+  $ok = $LASTEXITCODE -eq 0
+  $ErrorActionPreference = $previous
+  return $ok
+}
+
 function Start-DataStores {
+  if (-not (Test-Docker)) {
+    if (-not (Get-Process "Docker Desktop" -ErrorAction SilentlyContinue)) {
+      Write-KeepLog "Docker was not running; starting Docker Desktop"
+      Start-Process "C:\Program Files\Docker\Docker\Docker Desktop.exe"
+    }
+    for ($i = 0; $i -lt 60; $i++) {
+      Start-Sleep -Seconds 5
+      if (Test-Docker) { break }
+    }
+    if (-not (Test-Docker)) { throw "Docker did not start, so the database is offline." }
+  }
   $compose = Join-Path $root "docker-compose.yml"
   $previous = $ErrorActionPreference
   $ErrorActionPreference = "Continue"
-  docker compose -f $compose up -d db redis | Out-Null
+  docker compose -f $compose up -d db redis 2>$null | Out-Null
   $ErrorActionPreference = $previous
+  for ($i = 0; $i -lt 30; $i++) {
+    docker exec btrc-db-1 pg_isready -q 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) { break }
+    Start-Sleep -Seconds 2
+  }
 }
 
 function Test-LocalApi {
@@ -152,10 +177,19 @@ if (-not (Test-LocalApi)) {
 # address before the live site can use it, and sign-in then returns 503.
 $running = @(Our-Tunnels)
 $current = Read-TunnelUrl
-if ($running.Count -eq 1 -and $current -and (Test-TunnelHealth $current)) {
-  Publish-Origin $current
-  return
+if ($running.Count -eq 1 -and $current) {
+  if (Test-TunnelHealth $current) {
+    $script:tunnelFailures = 0
+    Publish-Origin $current
+    return
+  }
+  # One missed check is usually a network blip. Replacing the tunnel changes the public address.
+  $script:tunnelFailures = [int]$script:tunnelFailures + 1
+  if ($script:tunnelFailures -lt 2) {
+    throw "tunnel check missed; checking again before replacing it"
+  }
 }
+$script:tunnelFailures = 0
 
 Stop-OtherTunnels
 Start-Sleep -Seconds 1
@@ -173,16 +207,36 @@ if (-not $url) { throw "The public API link did not come up. The API on port 400
 Publish-Origin $url
 }
 
+$keepLog = Join-Path $root ".keepalive.log"
+
+function Write-KeepLog([string]$text) {
+  if ((Test-Path $keepLog) -and (Get-Item $keepLog).Length -gt 1MB) {
+    Move-Item $keepLog "$keepLog.old" -Force -ErrorAction SilentlyContinue
+  }
+  Add-Content -Path $keepLog -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $text" -ErrorAction SilentlyContinue
+}
+
 if ($Loop) {
   $mutex = New-Object System.Threading.Mutex($false, "Global\NirapadTransitKeepAlive")
   if (-not $mutex.WaitOne(0)) { exit 0 }
+  Write-KeepLog "keep-alive started"
+  $last = Get-Date
   while ($true) {
-    try {
-      Invoke-Keep
-    } catch {
-      Write-Output $_.Exception.Message
+    $gap = ((Get-Date) - $last).TotalSeconds
+    if ($gap -gt 90) {
+      Write-KeepLog "resumed after $([int]$gap)s pause (sleep or hibernate)"
+      $script:tunnelFailures = 1
     }
-    Start-Sleep -Seconds 20
+    $failed = $false
+    try {
+      $result = Invoke-Keep
+      if ($result -and "$result" -notlike "UNCHANGED*") { Write-KeepLog "$result" }
+    } catch {
+      $failed = $true
+      Write-KeepLog "problem: $($_.Exception.Message)"
+    }
+    $last = Get-Date
+    Start-Sleep -Seconds $(if ($failed) { 5 } else { 20 })
   }
 } else {
   Invoke-Keep

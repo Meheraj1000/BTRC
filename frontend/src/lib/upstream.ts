@@ -5,10 +5,10 @@ export const OFFLINE =
 
 let cached: { origin: string; at: number } | null = null;
 
-export async function resolveOrigin() {
+export async function resolveOrigin(fresh = false) {
   const fallback = (process.env.API_ORIGIN ?? "").replace(/\/$/, "");
   if (fallback) return fallback;
-  if (cached && Date.now() - cached.at < 4000) return cached.origin;
+  if (!fresh && cached && Date.now() - cached.at < 4000) return cached.origin;
   const connection = process.env.EDGE_CONFIG;
   if (!connection) return fallback;
   try {
@@ -35,11 +35,8 @@ export async function resolveOrigin() {
 
 export async function proxyUpstream(req: NextRequest, basePath: string) {
   const upstream = await resolveOrigin();
-  if (!upstream) {
-    return Response.json({ success: false, message: OFFLINE, data: null }, { status: 503 });
-  }
+  if (!upstream) return offline();
   const url = new URL(req.url);
-  const target = `${upstream}${basePath}${url.search}`;
   const headers = new Headers();
   const contentType = req.headers.get("content-type");
   const accept = req.headers.get("accept");
@@ -62,6 +59,27 @@ export async function proxyUpstream(req: NextRequest, basePath: string) {
   const init: RequestInit = { method, headers, redirect: "manual" };
   if (method !== "GET" && method !== "HEAD") init.body = await req.arrayBuffer();
 
+  const first = await forward(`${upstream}${basePath}${url.search}`, basePath, init);
+  if (first.response) return first.response;
+  // A tunnel that restarted publishes a new address. Requests that never reached the API are safe to repeat.
+  const safe = method === "GET" || method === "HEAD" || !first.timedOut;
+  if (!safe) return offline();
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  const next = await resolveOrigin(true);
+  if (!next) return offline();
+  const second = await forward(`${next}${basePath}${url.search}`, basePath, init);
+  return second.response ?? offline();
+}
+
+function offline() {
+  return Response.json({ success: false, message: OFFLINE, data: null }, { status: 503 });
+}
+
+async function forward(
+  target: string,
+  basePath: string,
+  init: RequestInit,
+): Promise<{ response: Response | null; timedOut: boolean }> {
   try {
     const mediaFile = /\/media\/[^/]+\/file$/.test(basePath);
     const res = await fetch(target, { ...init, signal: AbortSignal.timeout(mediaFile ? 300_000 : 20_000) });
@@ -73,20 +91,20 @@ export async function proxyUpstream(req: NextRequest, basePath: string) {
         const value = res.headers.get(name);
         if (value) out.set(name, value);
       }
-      return new Response(res.body, { status: res.status, headers: out });
+      return { response: new Response(res.body, { status: res.status, headers: out }), timedOut: false };
     }
     const body = await res.arrayBuffer();
     const download = Boolean(disposition) || /csv|pdf|sheet|excel|octet-stream|zip/i.test(type);
     const jsonRoute = basePath.startsWith("/api/");
     if (jsonRoute && !download && (!type.includes("application/json") || body.byteLength === 0)) {
-      return Response.json({ success: false, message: OFFLINE, data: null }, { status: 503 });
+      return { response: null, timedOut: false };
     }
     const out = new Headers();
     if (type) out.set("content-type", type);
     if (disposition) out.set("content-disposition", disposition);
     out.set("cache-control", "no-store");
-    return new Response(body, { status: res.status, headers: out });
-  } catch {
-    return Response.json({ success: false, message: OFFLINE, data: null }, { status: 503 });
+    return { response: new Response(body, { status: res.status, headers: out }), timedOut: false };
+  } catch (err) {
+    return { response: null, timedOut: err instanceof Error && err.name === "TimeoutError" };
   }
 }

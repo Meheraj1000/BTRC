@@ -46,9 +46,23 @@ async function tryRefresh() {
   return true;
 }
 
+async function fetchWithRetry(url: string, init: RequestInit) {
+  const reads = !init.method || init.method.toUpperCase() === "GET";
+  const waits = reads ? [2000, 5000] : [];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(url, init);
+      if (res.status !== 503 || attempt >= waits.length) return res;
+    } catch (err) {
+      if (attempt >= waits.length) throw err instanceof TypeError ? new Error(OFFLINE) : err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
+  }
+}
+
 export async function api<T>(path: string, init: RequestInit = {}, allowRefresh = true): Promise<T> {
   const token = getToken();
-  const res = await fetch(`${API}${path}`, {
+  const res = await fetchWithRetry(`${API}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
