@@ -9,6 +9,7 @@ coverage/
 .tunnel.pid
 .tunnel.lock
 .edge-config.json
+.deploy/
 .env
 .env.local
 .env.*.local
