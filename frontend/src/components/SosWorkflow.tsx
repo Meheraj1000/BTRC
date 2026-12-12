@@ -339,7 +339,7 @@ export function SosDesk({ allow }: { allow: RoleCode[] }) {
         <input className="input sm:w-44" type="date" aria-label={t("From date")} value={from} onChange={(e) => setFrom(e.target.value)} />
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
-        <div>
+        <div className="min-w-0">
           {loading && !items.length ? <p className="text-sm text-slate-500">{t("Loading…")}</p> : !items.length ? (
             <EmptyState title="No SOS events" body="No SOS records match the current filters." />
           ) : (
@@ -391,7 +391,7 @@ export function SosDesk({ allow }: { allow: RoleCode[] }) {
             </div>
           </div>
         </div>
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <LiveMap buses={buses} sosLocation={sosPoint} />
           {selected ? (
             <div className="card p-4 text-sm">

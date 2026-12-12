@@ -295,6 +295,8 @@ table.data tbody tr.is-issue:hover td {
 
 .card {
   @apply rounded-2xl border;
+  /* Lets a card inside a grid or flex row shrink so wide tables scroll inside it. */
+  min-width: 0;
   background: var(--surface);
   border-color: var(--border);
   box-shadow: 0 8px 24px -16px rgb(11 31 51 / 0.35);
@@ -441,6 +443,7 @@ table.data tbody tr:hover td {
 .auth-shell {
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   background-color: var(--ink-950);

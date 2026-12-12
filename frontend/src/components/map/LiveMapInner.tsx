@@ -721,7 +721,7 @@ export default function LiveMapInner({
             <button
               key={route.id}
               type="button"
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+              className={`min-h-8 rounded-full border px-3 py-1.5 text-xs font-semibold ${
                 route.id === focusedRoute?.id
                   ? "border-[var(--brand-700,#004530)] bg-[var(--brand-700,#004530)] text-white"
                   : "border-slate-200 bg-white text-slate-700"

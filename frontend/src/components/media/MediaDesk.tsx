@@ -285,16 +285,16 @@ export function MediaDesk({ allow, title }: { allow: RoleCode[]; title: string }
         )}
 
         <section className="card space-y-3 p-3 sm:p-4">
-          <div className="flex flex-wrap items-end justify-between gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <h2 className="font-display text-lg font-semibold">{t("All videos")}</h2>
-            <div className="flex flex-wrap gap-2">
-              <select className="input sm:w-44" aria-label={t("Status")} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              <select className="input min-w-0 sm:w-44" aria-label={t("Status")} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
                 <option value="">{t("All statuses")}</option>
                 {(Object.keys(STATUS_WORD) as MediaItem["status"][]).map((value) => (
                   <option key={value} value={value}>{t(STATUS_WORD[value])}</option>
                 ))}
               </select>
-              <select className="input sm:w-40" aria-label={t("Type")} value={kind} onChange={(e) => { setKind(e.target.value); setPage(1); }}>
+              <select className="input min-w-0 sm:w-40" aria-label={t("Type")} value={kind} onChange={(e) => { setKind(e.target.value); setPage(1); }}>
                 <option value="">{t("Live and uploaded")}</option>
                 <option value="LIVE">{t("Live video")}</option>
                 <option value="UPLOAD">{t("Uploaded video")}</option>
@@ -306,32 +306,32 @@ export function MediaDesk({ allow, title }: { allow: RoleCode[]; title: string }
           ) : data.items.length === 0 ? (
             <EmptyState title="Citizen video" body="No videos match this view." />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <div className="table-wrap">
+              <table className="data">
                 <thead>
-                  <tr className="text-left text-xs text-[var(--text-muted)]">
-                    <th className="py-2 pr-3">{t("Reference")}</th>
-                    <th className="py-2 pr-3">{t("Bus")}</th>
-                    <th className="py-2 pr-3">{t("Category")}</th>
-                    <th className="py-2 pr-3">{t("Place")}</th>
-                    <th className="py-2 pr-3">{t("Received")}</th>
-                    <th className="py-2 pr-3">{t("Status")}</th>
-                    <th className="py-2" />
+                  <tr>
+                    <th>{t("Reference")}</th>
+                    <th>{t("Bus")}</th>
+                    <th>{t("Category")}</th>
+                    <th>{t("Place")}</th>
+                    <th>{t("Received")}</th>
+                    <th>{t("Status")}</th>
+                    <th><span className="sr-only">{t("Open")}</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.items.map((item) => (
-                    <tr key={item.id} className="border-t border-[var(--border)]">
-                      <td className="py-2 pr-3 font-medium">
+                    <tr key={item.id}>
+                      <td className="font-medium">
                         {item.reference}
                         <span className="block text-xs font-normal text-[var(--text-muted)]">{t(kindWord(item))} · {formatBytes(item.sizeBytes)}</span>
                       </td>
-                      <td className="py-2 pr-3">{item.bus?.registrationNo ?? "—"}</td>
-                      <td className="py-2 pr-3">{t(CATEGORY_LABEL[item.category] ?? item.category)}</td>
-                      <td className="py-2 pr-3">{item.city ?? "—"}</td>
-                      <td className="py-2 pr-3">{when(item.createdAt)}</td>
-                      <td className="py-2 pr-3"><Badge tone={tone(item.status)}>{STATUS_WORD[item.status]}</Badge></td>
-                      <td className="py-2 text-right">
+                      <td>{item.bus?.registrationNo ?? "—"}</td>
+                      <td>{t(CATEGORY_LABEL[item.category] ?? item.category)}</td>
+                      <td>{item.city ?? "—"}</td>
+                      <td>{when(item.createdAt)}</td>
+                      <td><Badge tone={tone(item.status)}>{STATUS_WORD[item.status]}</Badge></td>
+                      <td className="text-right">
                         <button type="button" className="btn btn-primary" onClick={() => void open(item.id)}>{t("Open")}</button>
                       </td>
                     </tr>
