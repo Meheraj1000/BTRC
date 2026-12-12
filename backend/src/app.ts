@@ -15,6 +15,7 @@ import lostFoundRoutes from "./routes/lostfound.routes.js";
 import publicRoutes from "./routes/public.routes.js";
 import safetyRoutes from "./routes/safety.routes.js";
 import cameraRoutes from "./routes/camera.routes.js";
+import mediaRoutes from "./routes/media.routes.js";
 import tripRoutes from "./routes/trip.routes.js";
 import userRoutes from "./routes/users.routes.js";
 
@@ -50,6 +51,7 @@ export function createApp() {
   const p = env.API_PREFIX;
   app.use(`${p}/auth`, authLimiter, authRoutes);
   app.use(`${p}/public`, publicRoutes);
+  app.use(`${p}/media`, mediaRoutes);
   app.use(`${p}/gps`, gpsRoutes);
   app.use(`${p}/routes`, routeRoutes);
   app.use(`${p}/users`, userRoutes);

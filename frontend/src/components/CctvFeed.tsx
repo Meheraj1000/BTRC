@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 
 export type CameraView = {
@@ -156,10 +156,61 @@ function paint(ctx: CanvasRenderingContext2D, camera: CameraView, frame: number,
   }
 }
 
+/** Plays an HLS (.m3u8) street camera stream in every browser; Safari plays it natively, others use hls.js. */
+function StreamVideo({ url, controls, onFail }: { url: string; controls: boolean; onFail: () => void }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const isHls = /\.m3u8(\?|$)/i.test(url);
+    if (!isHls || video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = url;
+      return () => {
+        video.removeAttribute("src");
+        video.load();
+      };
+    }
+    let destroyed = false;
+    let player: { destroy: () => void } | null = null;
+    void import("hls.js").then(({ default: Hls }) => {
+      if (destroyed) return;
+      if (!Hls.isSupported()) {
+        onFail();
+        return;
+      }
+      const hls = new Hls({ lowLatencyMode: true, liveSyncDurationCount: 2 });
+      player = hls;
+      hls.on(Hls.Events.ERROR, (_event, data) => {
+        if (data.fatal) onFail();
+      });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+    }).catch(onFail);
+    return () => {
+      destroyed = true;
+      player?.destroy();
+    };
+  }, [url, onFail]);
+
+  return (
+    <video
+      ref={videoRef}
+      className="aspect-video w-full bg-black object-cover"
+      autoPlay
+      muted
+      playsInline
+      controls={controls}
+      onError={onFail}
+    />
+  );
+}
+
 export function CctvFeed({ camera, large = false, mark = null }: { camera: CameraView; large?: boolean; mark?: PlateMark | null }) {
   const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
+  const fail = useCallback(() => setFailed(true), []);
 
   useEffect(() => {
     setFailed(false);
@@ -188,16 +239,7 @@ export function CctvFeed({ camera, large = false, mark = null }: { camera: Camer
         {failed ? (
           <p className="grid aspect-video place-items-center px-4 text-center text-sm text-white">{t("This stream did not start.")}</p>
         ) : (
-          <video
-            key={camera.streamUrl}
-            className="aspect-video w-full bg-black object-cover"
-            src={camera.streamUrl}
-            autoPlay
-            muted
-            playsInline
-            controls={large}
-            onError={() => setFailed(true)}
-          />
+          <StreamVideo key={camera.streamUrl} url={camera.streamUrl} controls={large} onFail={fail} />
         )}
       </div>
     );

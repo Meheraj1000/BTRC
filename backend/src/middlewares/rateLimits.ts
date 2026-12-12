@@ -30,7 +30,8 @@ export const generalLimiter = rateLimit({
   skip: (req) =>
     req.path === "/health" ||
     req.path.startsWith("/api/gps") ||
-    req.path.startsWith("/api/auth"),
+    req.path.startsWith("/api/auth") ||
+    /^\/api\/media\/[^/]+\/chunk$/.test(req.path),
 });
 
 export const authLimiter = rateLimit({
@@ -76,6 +77,26 @@ export const complaintLimiter = rateLimit({
   legacyHeaders: false,
   keyGenerator: clientKey,
   message: { success: false, message: "Too many complaint submissions", data: null },
+});
+
+/** Starting a live video or an upload. */
+export const mediaStartLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: clientKey,
+  message: { success: false, message: "Too many videos started from this network. Try again later.", data: null },
+});
+
+/** A live phone sends one piece every few seconds; uploads send 2 MB pieces. */
+export const mediaChunkLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 600,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: clientKey,
+  message: { success: false, message: "Video is arriving too fast", data: null },
 });
 
 /** QR emergency button — stricter than normal complaints. */

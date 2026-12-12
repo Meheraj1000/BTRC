@@ -44,6 +44,8 @@ export const PERMISSIONS = [
   "notifications.read",
   "cameras.read",
   "cameras.manage",
+  "media.read",
+  "media.manage",
 ] as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[number];
@@ -67,6 +69,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     "reports.read",
     "notifications.read",
     "cameras.read",
+    "media.read",
+    "media.manage",
   ],
   BRTA: [
     "buses.read",
@@ -103,6 +107,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     "reports.read",
     "notifications.read",
     "cameras.read",
+    "media.read",
+    "media.manage",
   ],
   TRANSPORT_OWNER: [
     "buses.manage",

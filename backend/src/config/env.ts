@@ -31,6 +31,9 @@ const schema = z.object({
   ROUTE_RETURN_CONSECUTIVE: z.coerce.number().int().min(1).default(2),
   UPLOAD_DIR: z.string().default("./uploads"),
   MAX_UPLOAD_MB: z.coerce.number().default(5),
+  MEDIA_DIR: z.string().default("./storage/media"),
+  MAX_VIDEO_MB: z.coerce.number().default(200),
+  WEBRTC_ICE_SERVERS: z.string().optional(),
   LOG_LEVEL: z.string().default("info"),
 });
 

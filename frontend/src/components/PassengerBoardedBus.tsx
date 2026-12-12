@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { LiveMap } from "@/components/map/LiveMap";
+import { ShareVideoPanel } from "@/components/media/ShareVideoPanel";
 import { Badge, ErrorState } from "@/components/StatCard";
 import { api, getToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -427,6 +428,16 @@ export function PassengerBoardedBus({ token }: { token: string }) {
                   </Link>
                 </div>
               )}
+            </section>
+
+            <section className="card p-4 sm:p-6">
+              <h2 className="font-display text-base font-semibold">{t("Live video from this bus")}</h2>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                {t("Show monitors what is happening on this bus. The video is linked to this bus and saved as it is sent.")}
+              </p>
+              <div className="mt-3">
+                <ShareVideoPanel qrToken={token} busLabel={bus.registrationNo} />
+              </div>
             </section>
 
             <section className="card space-y-3 p-4 sm:p-6">

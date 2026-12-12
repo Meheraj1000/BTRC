@@ -6,6 +6,7 @@ import { prisma } from "./prisma.js";
 import { verifyAccessToken } from "./jwt.js";
 import { canJoinSocketRoom } from "../utils/socketRooms.js";
 import { isPlaceScopedPolice } from "../utils/policeArea.js";
+import { attachLiveVideo } from "./liveVideo.js";
 
 let io: Server | null = null;
 
@@ -75,6 +76,7 @@ export function initSocket(httpServer: HttpServer) {
     });
     socket.on("disconnect", () => logger.info("ws_disconnected", { id: socket.id }));
   });
+  attachLiveVideo(io);
 
   return io;
 }

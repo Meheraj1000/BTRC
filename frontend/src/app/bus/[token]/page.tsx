@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { ShareVideoPanel } from "@/components/media/ShareVideoPanel";
 import { Badge, ErrorState } from "@/components/StatCard";
 import { api, getToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -296,6 +297,16 @@ export default function PublicBusQrPage() {
                   </p>
                 </div>
               )}
+            </section>
+
+            <section className="card w-full p-4 sm:p-6">
+              <h2 className="font-display text-lg font-semibold tracking-tight">{t("Live video from this bus")}</h2>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                {t("Show monitors what is happening on this bus. The video is linked to this bus and saved as it is sent.")}
+              </p>
+              <div className="mt-3">
+                <ShareVideoPanel qrToken={token} busLabel={bus.registrationNo} />
+              </div>
             </section>
 
             <section className="card space-y-2 p-4">

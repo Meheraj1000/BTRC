@@ -38,6 +38,24 @@ enum CameraSource {
   HLS
 }
 
+enum MediaKind {
+  LIVE
+  UPLOAD
+}
+
+enum MediaOrigin {
+  QR_SCAN
+  DIRECT
+}
+
+enum MediaStatus {
+  LIVE
+  RECEIVING
+  READY
+  REVIEWED
+  DISMISSED
+}
+
 enum LicenseStatus {
   VALID
   EXPIRED
@@ -258,6 +276,7 @@ model User {
   favoriteRoutes     PassengerFavorite[]
   refreshTokens      RefreshToken[]
   policeAreas        PoliceArea[]
+  mediaReported      CitizenMedia[]       @relation("MediaReporter")
 
   @@index([status])
   @@index([deletedAt])
@@ -345,6 +364,46 @@ model StreetCamera {
 
   @@index([city])
   @@map("street_cameras")
+}
+
+/** Video a passenger or member of the public sends from a phone, live or as an upload. */
+model CitizenMedia {
+  id           String      @id @default(uuid())
+  reference    String      @unique
+  kind         MediaKind
+  origin       MediaOrigin
+  status       MediaStatus
+  category     String
+  note         String?
+  busId        String?
+  reporterId   String?
+  anonymous    Boolean     @default(false)
+  city         String?
+  latitude     Float?
+  longitude    Float?
+  mimeType     String
+  fileName     String?
+  sizeBytes    Int         @default(0)
+  expectedSize Int?
+  chunkCount   Int         @default(0)
+  publishHash  String
+  reviewNote   String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  startedAt    DateTime    @default(now())
+  endedAt      DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  bus      Bus?  @relation(fields: [busId], references: [id], onDelete: SetNull)
+  reporter User? @relation("MediaReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([city])
+  @@index([busId])
+  @@index([reporterId])
+  @@index([createdAt])
+  @@map("citizen_media")
 }
 
 model RefreshToken {
@@ -519,6 +578,7 @@ model Bus {
   sosRequests        SosRequest[]
   complianceState    RouteComplianceState?
   complianceEvents   RouteComplianceEvent[]
+  citizenMedia       CitizenMedia[]
 
   @@index([companyId])
   @@index([routeId])

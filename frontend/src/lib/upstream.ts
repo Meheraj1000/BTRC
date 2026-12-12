@@ -49,6 +49,10 @@ export async function proxyUpstream(req: NextRequest, basePath: string) {
   if (accept) headers.set("accept", accept);
   if (authorization) headers.set("authorization", authorization);
   if (language) headers.set("accept-language", language);
+  const publishKey = req.headers.get("x-publish-key");
+  const range = req.headers.get("range");
+  if (publishKey) headers.set("x-publish-key", publishKey);
+  if (range) headers.set("range", range);
   const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
   const real = req.headers.get("x-real-ip")?.trim() ?? "";
   const ip = /^[0-9a-f.:]{3,64}$/i.test(forwarded) ? forwarded : /^[0-9a-f.:]{3,64}$/i.test(real) ? real : "";
@@ -59,9 +63,18 @@ export async function proxyUpstream(req: NextRequest, basePath: string) {
   if (method !== "GET" && method !== "HEAD") init.body = await req.arrayBuffer();
 
   try {
-    const res = await fetch(target, { ...init, signal: AbortSignal.timeout(20_000) });
+    const mediaFile = /\/media\/[^/]+\/file$/.test(basePath);
+    const res = await fetch(target, { ...init, signal: AbortSignal.timeout(mediaFile ? 300_000 : 20_000) });
     const type = res.headers.get("content-type") ?? "";
     const disposition = res.headers.get("content-disposition");
+    if (/^(video|image)\//i.test(type) && res.body) {
+      const out = new Headers({ "content-type": type, "cache-control": "private, no-store" });
+      for (const name of ["content-length", "content-range", "accept-ranges"]) {
+        const value = res.headers.get(name);
+        if (value) out.set(name, value);
+      }
+      return new Response(res.body, { status: res.status, headers: out });
+    }
     const body = await res.arrayBuffer();
     const download = Boolean(disposition) || /csv|pdf|sheet|excel|octet-stream|zip/i.test(type);
     const jsonRoute = basePath.startsWith("/api/");

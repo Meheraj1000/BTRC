@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { packDash } from "./i18n/pack-dash";
 import { packErrors } from "./i18n/pack-errors";
 import { packDesks } from "./i18n/pack-desks";
+import { packMedia } from "./i18n/pack-media";
 import { packOps } from "./i18n/pack-ops";
 import { packPassenger } from "./i18n/pack-passenger";
 
@@ -276,7 +277,6 @@ const bn: Record<string, string> = {
     "এখানের অবস্থান অনুশীলনের তথ্য, সরাসরি সরকারি ফিড নয়। আসল জরুরি অবস্থায় ৯৯৯-এ কল করুন।",
   "No buses are close to you right now. Search a route or open the map.":
     "এখন আপনার কাছে কোনো বাস নেই। একটি রুট খুঁজুন অথবা মানচিত্র খুলুন।",
-  "Active": "সক্রিয়",
   "Inactive": "নিষ্ক্রিয়",
   "In maintenance": "রক্ষণাবেক্ষণে",
   "Offline": "বন্ধ",
@@ -408,6 +408,7 @@ const bn: Record<string, string> = {
 };
 
 const dictionary: Record<string, string> = {
+  ...packMedia,
   ...packDesks,
   ...packPassenger,
   ...packOps,

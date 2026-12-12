@@ -50,6 +50,7 @@ ml/models/*.joblib
 # Uploads
 backend/uploads/
 !backend/uploads/.gitkeep
+backend/storage/
 
 # Docker volumes
 postgres-data/

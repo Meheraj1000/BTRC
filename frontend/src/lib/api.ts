@@ -1,6 +1,7 @@
 import type { ApiOk } from "./types";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api";
+export const API_BASE = API;
 const OFFLINE = "The API service is temporarily unavailable. Please try again later.";
 
 async function readJson(res: Response) {
