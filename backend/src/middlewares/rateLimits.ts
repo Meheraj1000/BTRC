@@ -37,8 +37,6 @@ export const generalLimiter = rateLimit({
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
-  // Every page load checks the session here, so only failed attempts count toward the limit.
-  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: clientKey,

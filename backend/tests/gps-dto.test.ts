@@ -37,6 +37,7 @@ describe("GPS DTOs", () => {
     expect(dto.projection).toBe("PUBLIC");
     expect(dto.busId).toBe("bus-1");
     expect(dto.latitude).toBe(23.8103);
+    expect(dto.source).toBe("SIMULATION");
     expect(dto.dataLabel).toBe("SIMULATED");
     expect(assertNoSensitiveGps(dto as unknown as Record<string, unknown>)).toBe(true);
     expect(dto).not.toHaveProperty("deviceId");
@@ -45,6 +46,12 @@ describe("GPS DTOs", () => {
     expect(dto).not.toHaveProperty("companyId");
     expect(dto).toHaveProperty("trackingState");
     expect(dto.hasIssue).toBe(false);
+  });
+
+  it("labels driver mobile GPS as real and preserves its source", () => {
+    const dto = toPublicGpsDto({ ...sample, source: "MOBILE" });
+    expect(dto.source).toBe("MOBILE");
+    expect(dto.dataLabel).toBe("REAL");
   });
 
   it("includes operational fields only for authorized roles", () => {

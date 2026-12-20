@@ -1,4 +1,5 @@
 import type { RoleCode, RouteComplianceStatus } from "@prisma/client";
+import { env } from "../config/env.js";
 import { trackingState, type TrackingState } from "./gpsQuality.js";
 
 export const OPERATIONAL_GPS_ROLES: RoleCode[] = [
@@ -25,6 +26,7 @@ export type PublicGpsDto = {
   statusColor: "GREEN" | "YELLOW" | "RED";
   hasIssue: boolean;
   routeName: string | null;
+  source: string;
   dataLabel: "REAL" | "SIMULATED";
   trackingState: TrackingState;
 };
@@ -95,7 +97,8 @@ export function toPublicGpsDto(row: GpsRow): PublicGpsDto {
     statusColor: row.hasIssue ? "RED" : (row.statusColor ?? (speed > 50 ? "YELLOW" : "GREEN")),
     hasIssue: Boolean(row.hasIssue) || row.statusColor === "RED",
     routeName: row.bus?.route?.name ?? null,
-    dataLabel: row.source === "DEVICE" ? "REAL" : "SIMULATED",
+    source: row.source ?? "SIMULATION",
+    dataLabel: row.source === "DEVICE" || row.source === "MOBILE" ? "REAL" : "SIMULATED",
     trackingState: trackingState(row.timestamp),
   };
 }
@@ -110,7 +113,7 @@ export function toOperationalGpsDto(row: GpsRow): OperationalGpsDto {
     tripId: row.tripId ?? null,
     companyId: row.bus?.companyId ?? null,
     city: row.bus?.route?.city ?? null,
-    allowedSpeed: row.allowedSpeed ?? row.bus?.route?.allowedSpeed ?? null,
+    allowedSpeed: row.allowedSpeed ?? row.bus?.route?.allowedSpeed ?? env.GPS_DEFAULT_SPEED_LIMIT_KMH,
     operationalStatus: row.bus?.operationalStatus ?? null,
     complianceStatus: row.complianceStatus ?? row.bus?.complianceState?.status ?? null,
     deviationM: row.deviationM ?? (row.bus?.complianceState?.deviationM == null ? null : Number(row.bus.complianceState.deviationM)),

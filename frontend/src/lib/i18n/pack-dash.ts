@@ -76,7 +76,7 @@ export const packDash: Record<string, string> = {
   "vehicles": "টি যান",
   "Roadside / incident lookup. Search by registration to see the operating driver, vehicle details, and route point of origin. GPS is SIMULATED. License numbers and phone numbers are not shown.":
     "রাস্তার পাশ / ঘটনা খোঁজ। নিবন্ধন দিয়ে দায়িত্বরত চালক, যানের বিবরণ ও রুটের উৎপত্তি দেখুন। জিপিএস সিমুলেটেড। লাইসেন্স ও ফোন নম্বর দেখানো হয় না।",
-  "Registration number (e.g. DHAKA-METRO-D-DEMO-11)": "নিবন্ধন নম্বর (যেমন DHAKA-METRO-D-DEMO-11)",
+  "Registration number (e.g. DHAKA-METRO-BA-11-4827)": "নিবন্ধন নম্বর (যেমন DHAKA-METRO-BA-11-4827)",
   "Loading vehicles…": "যান লোড হচ্ছে…",
   "Unable to load vehicles": "যান লোড করা যায়নি",
   "No vehicles found": "কোনো যান পাওয়া নেই",

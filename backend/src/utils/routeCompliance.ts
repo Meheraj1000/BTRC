@@ -15,6 +15,10 @@ export type ComplianceSnapshot = {
   consecutiveOn: number;
 };
 
+export function deviationDurationExceeded(startedAt: Date, now: Date, thresholdSeconds: number) {
+  return now.getTime() - startedAt.getTime() >= thresholdSeconds * 1000;
+}
+
 export function classifyDistance(deviationM: number, thresholds: Pick<ComplianceThresholds, "nearMeters" | "offMeters">): DistanceClass {
   if (deviationM <= thresholds.nearMeters) return "ON_ROUTE";
   if (deviationM <= thresholds.offMeters) return "NEAR_ROUTE";

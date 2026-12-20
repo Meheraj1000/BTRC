@@ -8,7 +8,14 @@ import { parsePolyline, remainingDistanceKm, ruleBasedEtaMinutes } from "../util
 import { busExperiencingIssue } from "../utils/busIssue.js";
 import { toOperationalGpsDto, toPublicGpsDto } from "../utils/gpsDto.js";
 import { openIssueBusIds } from "./busIssue.service.js";
-import { assertGpsJump, parseGpsTimestamp } from "../utils/gpsQuality.js";
+import {
+  assertGpsAccuracy,
+  assertGpsJump,
+  assertGpsSourcePriority,
+  parseGpsTimestamp,
+  toAlertDataSource,
+  trackingState,
+} from "../utils/gpsQuality.js";
 import { hasPermission } from "../utils/permissions.js";
 import { notifyCompanyOwner, notifyRoles, notifyUser } from "./notification.service.js";
 import { evaluateAndPersistCompliance } from "./routeCompliance.service.js";
@@ -20,21 +27,13 @@ export type GpsIngest = {
   longitude: number;
   speed: number;
   heading: number;
+  accuracyMeters?: number;
   timestamp?: string;
   routeId?: string;
   driverId?: string;
   tripId?: string;
   source?: GpsDataSource;
 };
-
-const recentAlertKey = new Map<string, number>();
-
-function shouldEmit(key: string, cooldownMs = 120000) {
-  const last = recentAlertKey.get(key) ?? 0;
-  if (Date.now() - last < cooldownMs) return false;
-  recentAlertKey.set(key, Date.now());
-  return true;
-}
 
 async function assertCanIngest(actor: { id: string; roles: RoleCode[] } | undefined, bus: { id: string; driverId: string | null }) {
   if (!actor) throw new ApiError("Authentication required", 401);
@@ -67,13 +66,23 @@ export async function ingestLocation(
     await assertCanIngest(actor, bus);
   }
 
+  const source = options?.viaDevice
+    ? GpsDataSource.DEVICE
+    : actor?.roles.includes("DRIVER")
+      ? GpsDataSource.MOBILE
+      : (input.source ?? (env.GPS_SOURCE_MODE === "DEVICE" ? GpsDataSource.DEVICE : GpsDataSource.SIMULATION));
+  if (source === GpsDataSource.MOBILE && !actor?.roles.includes("DRIVER")) {
+    throw new ApiError("Mobile GPS updates are reserved for authenticated drivers", 403);
+  }
+  if ((source === GpsDataSource.DEVICE || source === GpsDataSource.MOBILE) && !input.timestamp) {
+    throw new ApiError("GPS timestamp is required for hardware and mobile readings", 422);
+  }
+  assertGpsAccuracy(input.accuracyMeters, source === GpsDataSource.DEVICE || source === GpsDataSource.MOBILE);
   const timestamp = parseGpsTimestamp(input.timestamp);
   const previous = await prisma.gpsLatestLocation.findUnique({ where: { busId: bus.id } });
+  assertGpsSourcePriority(previous, source);
   assertGpsJump(previous, { latitude: input.latitude, longitude: input.longitude, timestamp });
-
-  const source = options?.viaDevice
-    ? "DEVICE"
-    : (input.source ?? (env.GPS_SOURCE_MODE === "DEVICE" ? "DEVICE" : "SIMULATION"));
+  const deviceId = options?.viaDevice ? input.deviceId ?? bus.gpsDeviceId : null;
   const tripId = input.tripId ?? undefined;
   const routeId = bus.routeId ?? undefined;
   const driverId = bus.driverId ?? undefined;
@@ -82,7 +91,7 @@ export async function ingestLocation(
     prisma.gpsLocation.create({
       data: {
         busId: bus.id,
-        deviceId: input.deviceId ?? bus.gpsDeviceId,
+        deviceId,
         tripId,
         routeId,
         driverId,
@@ -98,7 +107,7 @@ export async function ingestLocation(
       where: { busId: bus.id },
       create: {
         busId: bus.id,
-        deviceId: input.deviceId ?? bus.gpsDeviceId,
+        deviceId,
         tripId,
         routeId,
         driverId,
@@ -110,7 +119,7 @@ export async function ingestLocation(
         source,
       },
       update: {
-        deviceId: input.deviceId ?? bus.gpsDeviceId,
+        deviceId,
         tripId,
         routeId,
         driverId,
@@ -142,7 +151,7 @@ export async function ingestLocation(
     }
   }
 
-  const allowedSpeed = bus.route?.allowedSpeed ?? 40;
+  const allowedSpeed = bus.route?.allowedSpeed ?? env.GPS_DEFAULT_SPEED_LIMIT_KMH;
   const overspeed = input.speed > allowedSpeed + env.GPS_OVERSPEED_MARGIN_KMH;
 
   const compliance = await evaluateAndPersistCompliance({
@@ -158,6 +167,7 @@ export async function ingestLocation(
     longitude: input.longitude,
     timestamp,
     previousTimestamp: previous?.timestamp,
+    source,
     driverId,
     tripId,
   });
@@ -176,7 +186,7 @@ export async function ingestLocation(
   const row = {
     busId: bus.id,
     registrationNo: bus.registrationNo,
-    deviceId: input.deviceId ?? bus.gpsDeviceId,
+    deviceId,
     latitude: input.latitude,
     longitude: input.longitude,
     speed: input.speed,
@@ -209,7 +219,10 @@ export async function ingestLocation(
     // ignore during tests
   }
 
-  if (overspeed && shouldEmit(`overspeed:${bus.id}`)) {
+  const previousReadingIsCurrent = previous && trackingState(previous.timestamp) === "ONLINE";
+  const previousWasOverspeed = previousReadingIsCurrent
+    && Number(previous.speed) > allowedSpeed + env.GPS_OVERSPEED_MARGIN_KMH;
+  if (overspeed && !previousWasOverspeed) {
     await raiseAlert({
       type: AlertType.OVERSPEED,
       severity: input.speed > allowedSpeed + 20 ? AlertSeverity.HIGH : AlertSeverity.MEDIUM,
@@ -221,6 +234,8 @@ export async function ingestLocation(
       longitude: input.longitude,
       speed: input.speed,
       allowedSpeed,
+      timestamp,
+      source,
       message: `Overspeed ${input.speed} km/h (limit ${allowedSpeed}) on ${bus.registrationNo}`,
     });
   }
@@ -241,6 +256,8 @@ async function raiseAlert(data: {
   speed?: number;
   allowedSpeed?: number;
   deviationM?: number;
+  timestamp: Date;
+  source: GpsDataSource;
   message: string;
 }) {
   const alert = await prisma.alert.create({
@@ -257,7 +274,8 @@ async function raiseAlert(data: {
       allowedSpeed: data.allowedSpeed,
       deviationM: data.deviationM,
       message: data.message,
-      dataSource: env.GPS_SOURCE_MODE === "DEVICE" ? "REAL" : "SIMULATED",
+      dataSource: toAlertDataSource(data.source),
+      createdAt: data.timestamp,
     },
   });
 
@@ -270,7 +288,7 @@ async function raiseAlert(data: {
         description: data.message,
         latitude: data.latitude,
         longitude: data.longitude,
-        dataSource: env.GPS_SOURCE_MODE === "DEVICE" ? "REAL" : "SIMULATED",
+        dataSource: toAlertDataSource(data.source),
       },
     });
     await prisma.driver.update({
@@ -409,7 +427,7 @@ export async function estimateArrival(busId: string) {
   const eta = ruleBasedEtaMinutes(remaining, Number(latest.speed), Number(hour));
   return {
     method: "RULE_BASED_PROTOTYPE",
-    dataLabel: latest.source === "DEVICE" ? "REAL" : "SIMULATED",
+    dataLabel: latest.source === "DEVICE" || latest.source === "MOBILE" ? "REAL" : "SIMULATED",
     remainingKm: Math.round(remaining * 100) / 100,
     currentSpeed: Number(latest.speed),
     etaMinutes: eta,

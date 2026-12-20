@@ -55,7 +55,7 @@ describe("Police place access", () => {
     expect(ctgFleet.some((reg) => reg.startsWith("DHAKA"))).toBe(false);
 
     const dhakaBus = await prisma.bus.findFirst({
-      where: { registrationNo: "DHAKA-METRO-D-DEMO-11", deletedAt: null },
+      where: { registrationNo: "DHAKA-METRO-BA-11-4827", deletedAt: null },
       select: { id: true },
     });
     expect(dhakaBus).toBeTruthy();

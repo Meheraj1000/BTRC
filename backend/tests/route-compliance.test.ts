@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { classifyDistance, nextComplianceState } from "../src/utils/routeCompliance.js";
+import {
+  classifyDistance,
+  deviationDurationExceeded,
+  nextComplianceState,
+} from "../src/utils/routeCompliance.js";
 
 const thresholds = { nearMeters: 100, offMeters: 250, consecutiveOff: 3, consecutiveOn: 2 };
 
@@ -25,5 +29,11 @@ describe("route compliance rules", () => {
     expect(one.status).toBe("OFF_ROUTE");
     const two = nextComplianceState(one, "ON_ROUTE", thresholds);
     expect(two.status).toBe("ON_ROUTE");
+  });
+
+  it("requires the configured off-route duration before confirming a deviation", () => {
+    const startedAt = new Date(1_000);
+    expect(deviationDurationExceeded(startedAt, new Date(30_999), 30)).toBe(false);
+    expect(deviationDurationExceeded(startedAt, new Date(31_000), 30)).toBe(true);
   });
 });

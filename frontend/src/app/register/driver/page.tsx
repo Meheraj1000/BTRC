@@ -65,9 +65,11 @@ export default function DriverRegisterPage() {
   return (
     <div className="auth-shell">
       <form onSubmit={onSubmit} className="auth-panel animate-fade-up max-w-lg">
-        <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <BrandMark subtitle={t("Driver self-registration")} href="/" />
-          <LanguageToggle />
+          <div className="self-end sm:self-auto">
+            <LanguageToggle />
+          </div>
         </div>
         <h1 className="font-display text-2xl font-semibold tracking-tight">{t("Register as a driver")}</h1>
         <p className="mt-1 text-sm text-[var(--text-muted)]">

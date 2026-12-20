@@ -63,11 +63,11 @@ describe("Street cameras", () => {
 
     const found = await request(app)
       .get("/api/cameras/locate")
-      .query({ plate: "ctg metro a demo 31" })
+      .query({ plate: "chatta metro ba 11 0934" })
       .set("Authorization", `Bearer ${ctg.token}`);
     expect(found.status).toBe(200);
     expect(found.body.data.found).toBe(true);
-    expect(found.body.data.match.registrationNo).toBe("CTG-METRO-A-DEMO-31");
+    expect(found.body.data.match.registrationNo).toBe("CHATTA-METRO-BA-11-0934");
     expect(found.body.data.match.camera.city).toBe("Chattogram");
     expect(found.body.data.match.dataLabel).toBe("SIMULATED");
     expect(found.body.data.match.slot).toBeGreaterThanOrEqual(0);
@@ -75,27 +75,27 @@ describe("Street cameras", () => {
 
     const hidden = await request(app)
       .get("/api/cameras/locate")
-      .query({ plate: "DHAKA-METRO-D-DEMO-11" })
+      .query({ plate: "DHAKA-METRO-BA-11-4827" })
       .set("Authorization", `Bearer ${ctg.token}`);
     expect(hidden.status).toBe(200);
     expect(hidden.body.data.found).toBe(false);
 
     const otherPlace = await request(app)
       .get("/api/cameras/locate")
-      .query({ plate: "CTG-METRO-A-DEMO-31" })
+      .query({ plate: "CHATTA-METRO-BA-11-0934" })
       .set("Authorization", `Bearer ${dhaka.token}`);
     expect(otherPlace.body.data.found).toBe(false);
 
     const denied = await request(app)
       .get("/api/cameras/locate")
-      .query({ plate: "CTG-METRO-A-DEMO-31" })
+      .query({ plate: "CHATTA-METRO-BA-11-0934" })
       .set("Authorization", `Bearer ${passenger.token}`);
     expect(denied.status).toBe(403);
 
     const marked = await request(app).get("/api/cameras/marked").set("Authorization", `Bearer ${ctg.token}`);
     expect(marked.status).toBe(200);
     const plates = (marked.body.data.items as Array<{ registrationNo: string; camera: { city: string } | null }>).map((row) => row.registrationNo);
-    expect(plates).toContain("CTG-METRO-A-DEMO-32");
+    expect(plates).toContain("CHATTA-METRO-BA-11-2271");
     expect(plates.some((plate) => plate.startsWith("DHAKA-"))).toBe(false);
     expect(marked.body.data.items.every((row: { camera: { city: string } | null }) => row.camera == null || row.camera.city === "Chattogram")).toBe(true);
   });

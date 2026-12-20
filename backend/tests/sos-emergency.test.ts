@@ -84,6 +84,75 @@ describe("SOS emergency workflow", () => {
     expect(third.body.data.existing).toBe(true);
   });
 
+  it("routes driver/passenger accident reports through monitored SOS and supports false-alarm closure", async () => {
+    const passenger = await registerPassenger("accident");
+    const police = await login("police@nirapad.gov.bd");
+    const createdAt = new Date(Date.now() - 1000);
+    const created = await request(app)
+      .post("/api/sos")
+      .set("Authorization", `Bearer ${passenger}`)
+      .send({ message: "Possible accident reported by passenger", category: "ACCIDENT", latitude: 23.75, longitude: 90.39 });
+    expect(created.status).toBe(201);
+    expect(created.body.data.category).toBe("ACCIDENT");
+    expect(created.body.data.status).toBe("OPEN");
+
+    const sos = await prisma.sosRequest.findUnique({
+      where: { id: created.body.data.id },
+      select: { alertId: true },
+    });
+    const alert = sos?.alertId
+      ? await prisma.alert.findUnique({ where: { id: sos.alertId }, select: { type: true } })
+      : null;
+    expect(alert?.type).toBe("SOS");
+
+    const adminUser = await prisma.user.findUnique({
+      where: { email: "admin@nirapad.gov.bd" },
+      select: { id: true },
+    });
+    const monitorNotification = adminUser && await prisma.notification.findFirst({
+      where: {
+        userId: adminUser.id,
+        type: "SOS",
+        title: "New SOS",
+        createdAt: { gte: createdAt },
+      },
+    });
+    expect(monitorNotification).toBeTruthy();
+
+    const falseAlarm = await request(app)
+      .put(`/api/sos/${created.body.data.id}/status`)
+      .set("Authorization", `Bearer ${token(police)}`)
+      .send({ status: "FALSE_ALARM" });
+    expect(falseAlarm.status).toBe(200);
+    expect(falseAlarm.body.data.status).toBe("FALSE_ALARM");
+
+    const possibleAccident = await request(app)
+      .post("/api/sos")
+      .set("Authorization", `Bearer ${passenger}`)
+      .send({ message: "Possible accident requiring verification", category: "ACCIDENT", latitude: 23.75, longitude: 90.39 });
+    const acknowledged = await request(app)
+      .put(`/api/sos/${possibleAccident.body.data.id}/status`)
+      .set("Authorization", `Bearer ${token(police)}`)
+      .send({ status: "ACKNOWLEDGED" });
+    const verifiedAccident = await request(app)
+      .put(`/api/sos/${possibleAccident.body.data.id}/status`)
+      .set("Authorization", `Bearer ${token(police)}`)
+      .send({ status: "VERIFIED_ACCIDENT" });
+    expect(acknowledged.status).toBe(200);
+    expect(verifiedAccident.status).toBe(200);
+    expect(verifiedAccident.body.data.status).toBe("VERIFIED_ACCIDENT");
+
+    const nonAccident = await request(app)
+      .post("/api/sos")
+      .set("Authorization", `Bearer ${passenger}`)
+      .send({ message: "General assistance request", category: "SAFETY" });
+    const invalidVerification = await request(app)
+      .put(`/api/sos/${nonAccident.body.data.id}/status`)
+      .set("Authorization", `Bearer ${token(police)}`)
+      .send({ status: "VERIFIED_ACCIDENT" });
+    expect(invalidVerification.status).toBe(422);
+  });
+
   it("lets the requester cancel only an OPEN SOS and records audit/notification", async () => {
     const auth = await registerPassenger("cancel");
     const created = await request(app)

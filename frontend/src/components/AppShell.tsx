@@ -155,11 +155,11 @@ export function AppShell({
           </nav>
         </aside>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="z-10 flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 sm:px-4 sm:py-3">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <header className="z-10 shrink-0 border-b border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 sm:px-4 sm:py-3">
+            <div className="flex items-start gap-2 sm:gap-3">
               <button
                 type="button"
-                className="icon-btn shrink-0 md:hidden"
+                className="icon-btn mt-0.5 shrink-0 md:hidden"
                 onClick={() => setOpen(true)}
                 aria-label={t("Open menu")}
                 aria-expanded={open}
@@ -167,13 +167,32 @@ export function AppShell({
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <div className="min-w-0">
-                <h1 className="font-display truncate text-base font-semibold tracking-tight sm:text-lg md:text-xl">{t(title)}</h1>
-                <p className="line-clamp-2 text-xs leading-snug text-[var(--text-secondary)] sm:text-sm">{t(guide)}</p>
+              <div className="min-w-0 flex-1">
+                <h1 className="font-display text-base font-semibold leading-snug tracking-tight sm:text-lg md:text-xl">{t(title)}</h1>
+                <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-[var(--text-secondary)] sm:text-sm">{t(guide)}</p>
                 <p className="truncate text-[11px] text-[var(--text-muted)] sm:text-xs">{t("Signed in as")} {user.fullName}</p>
               </div>
+              <div className="hidden shrink-0 items-center gap-2 md:flex">
+                <LanguageToggle />
+                <Link
+                  href={notificationsPathFor(user.roles)}
+                  className="icon-btn"
+                  aria-label={unread > 0 ? `${unread} ${t("Notifications")}` : t("Notifications")}
+                >
+                  <Bell className="h-4 w-4" />
+                  {unread > 0 && (
+                    <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--error)] px-1 text-[10px] font-semibold text-white">
+                      {unread > 99 ? "99+" : unread}
+                    </span>
+                  )}
+                </Link>
+                <button className="btn btn-ghost px-4" onClick={() => logout()} aria-label={t("Sign out")}>
+                  <LogOut className="h-4 w-4" aria-hidden />
+                  <span>{t("Sign out")}</span>
+                </button>
+              </div>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="mt-2 flex items-center justify-end gap-1.5 md:hidden">
               <LanguageToggle />
               <Link
                 href={notificationsPathFor(user.roles)}
@@ -187,9 +206,8 @@ export function AppShell({
                   </span>
                 )}
               </Link>
-              <button className="btn btn-ghost px-2.5 sm:px-4" onClick={() => logout()} aria-label={t("Sign out")}>
+              <button className="btn btn-ghost px-2.5" onClick={() => logout()} aria-label={t("Sign out")}>
                 <LogOut className="h-4 w-4" aria-hidden />
-                <span className="hidden sm:inline">{t("Sign out")}</span>
               </button>
             </div>
           </header>

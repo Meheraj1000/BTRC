@@ -143,7 +143,7 @@ describe("driver registration and management", () => {
     const owner = await login("owner.greenline@demo.bd");
     const invalid = await createOwnedDriver(token(owner), { licenseNumber: "!!" });
     const phone = await createOwnedDriver(token(owner), { phone: "12345" });
-    const duplicate = await createOwnedDriver(token(owner), { licenseNumber: "DL-DEMO-1001" });
+    const duplicate = await createOwnedDriver(token(owner), { licenseNumber: "DK0418273C00412" });
     expect(invalid.status).toBe(422);
     expect(phone.status).toBe(422);
     expect(duplicate.status).toBe(409);

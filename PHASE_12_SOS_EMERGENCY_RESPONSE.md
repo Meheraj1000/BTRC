@@ -92,7 +92,7 @@ Location capture is conservative and application-level:
 - Distinguishes passenger/requester location from vehicle GPS location
 - Vehicle GPS is shown separately when a bus association exists
 
-No fabricated coordinates are stored.
+Live requests store only valid client coordinates. Demo seed coordinates are synthetic and must not be treated as GPS evidence.
 
 ## 7. Privacy controls
 
@@ -231,7 +231,7 @@ The implementation uses pagination and selective queries. Emergency list and mon
 - No real ambulance/fire/999 integration
 - No FCM/APNs push delivery
 - Flutter live Socket.IO map is not implemented
-- GPS remains simulated unless device mode is configured
+- Physical tracker GPS is only available when a real device is connected; authenticated driver mobile GPS is a separate source
 
 ## 22. Future improvements
 
@@ -346,7 +346,16 @@ See `backend/tests/sos-emergency.test.ts` and related security/permissions tests
 - No FCM/APNs.
 - Flutter SDK may be unavailable in CI/dev machines.
 - No Prisma FK relation object between SosRequest and Alert (string `alertId` only).
+- No physical accelerometer/gyroscope feed is connected. Accident-category SOS is user-reported; GPS alone does not confirm an accident. An authorized monitor can mark an accident as verified after investigation, or classify it as a false alarm.
+- No route-change request/approval workflow was found; deviation checks use the vehicle's current assigned route.
 - Lost & Found / ticketing still out of scope.
+
+## Synthetic SOS demo data
+
+- The seed generator creates up to 96 historical SOS requests and four current open examples when matching buses and trips are available.
+- Messages cover safety, medical, accident, and service-disruption reports, using route stops for believable local context.
+- Requesters, incidents, and route-relative coordinates are synthetic. Seeded locations are examples only, not device readings or evidence of real emergencies.
+- Re-seeding does not reload activity history once its seed version is recorded.
 
 ## Builds / tests (Phase 12 close-out)
 

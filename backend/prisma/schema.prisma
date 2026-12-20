@@ -130,6 +130,7 @@ enum SosStatus {
   ACKNOWLEDGED
   DISPATCHED
   INVESTIGATING
+  VERIFIED_ACCIDENT
   RESPONDING
   RESOLVED
   FALSE_ALARM
@@ -209,6 +210,7 @@ enum NotificationType {
 enum GpsDataSource {
   SIMULATION
   DEVICE
+  MOBILE
   PUBLIC_DATASET
   SYNTHETIC
 }
@@ -623,7 +625,7 @@ model Route {
   endLat        Decimal  @db.Decimal(10, 7)
   endLng        Decimal  @db.Decimal(10, 7)
   city          String
-  allowedSpeed  Int      @default(40)
+  allowedSpeed  Int      @default(80)
   polyline      Json
   status        UserStatus @default(ACTIVE)
   companyId     String?

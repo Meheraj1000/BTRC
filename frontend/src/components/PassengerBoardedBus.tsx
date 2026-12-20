@@ -123,7 +123,7 @@ export function PassengerBoardedBus({ token }: { token: string }) {
         route: bus.route?.name
           ? {
               name: bus.route.name,
-              allowedSpeed: bus.route.allowedSpeed ?? 40,
+              allowedSpeed: bus.route.allowedSpeed ?? 80,
               city: bus.route.city ?? "",
             }
           : null,

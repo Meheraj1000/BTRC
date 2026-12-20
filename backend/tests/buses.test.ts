@@ -175,7 +175,7 @@ describe("vehicle registration and management", () => {
     const duplicate = await request(app)
       .post("/api/buses")
       .set("Authorization", `Bearer ${token(owner)}`)
-      .send({ registrationNo: "DHAKA-METRO-D-DEMO-13", vehicleType: "STANDARD_BUS", capacity: 40 });
+      .send({ registrationNo: "DHAKA-METRO-BA-11-7316", vehicleType: "STANDARD_BUS", capacity: 40 });
     expect(invalid.status).toBe(422);
     expect(capacity.status).toBe(422);
     expect(duplicate.status).toBe(409);

@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app.js";
+import { env } from "../src/config/env.js";
+import { prisma } from "../src/lib/prisma.js";
 
 const app = createApp();
 const DEMO_PASSWORD = "Demo@12345";
@@ -90,6 +92,10 @@ describe("Route management and compliance", () => {
       .post("/api/routes")
       .set("Authorization", `Bearer ${token(admin)}`)
       .send(routeBody(uniqueCode()));
+    const defaultSpeed = await request(app)
+      .post("/api/routes")
+      .set("Authorization", `Bearer ${token(admin)}`)
+      .send({ ...routeBody(uniqueCode()), allowedSpeed: undefined });
     const invalid = await request(app)
       .post("/api/routes")
       .set("Authorization", `Bearer ${token(admin)}`)
@@ -101,6 +107,7 @@ describe("Route management and compliance", () => {
       .send(routeBody(uniqueCode()));
     expect(created.status).toBe(201);
     expect(created.body.data.stops).toHaveLength(2);
+    expect(defaultSpeed.body.data.allowedSpeed).toBe(80);
     expect(invalid.status).toBe(422);
     expect(unauth.status).toBe(401);
     expect(passengerWrite.status).toBe(403);
@@ -297,6 +304,18 @@ describe("Route management and compliance", () => {
       .post("/api/gps/location")
       .set("Authorization", `Bearer ${token(admin)}`)
       .send({ busId, latitude: 23.801, longitude: 90.501, speed: 18, heading: 10, source: "SIMULATION" });
+    const deviationEvent = await prisma.routeComplianceEvent.findFirst({
+      where: { busId, toStatus: "DEVIATING" },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+    expect(deviationEvent).toBeTruthy();
+    if (deviationEvent) {
+      await prisma.routeComplianceEvent.update({
+        where: { id: deviationEvent.id },
+        data: { createdAt: new Date(Date.now() - (env.ROUTE_DEVIATION_DURATION_SECONDS + 1) * 1000) },
+      });
+    }
     const persist2 = await request(app)
       .post("/api/gps/location")
       .set("Authorization", `Bearer ${token(admin)}`)

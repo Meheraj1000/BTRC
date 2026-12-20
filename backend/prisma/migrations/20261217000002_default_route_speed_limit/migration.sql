@@ -1,0 +1,1 @@
+ALTER TABLE "routes" ALTER COLUMN "allowedSpeed" SET DEFAULT 80;

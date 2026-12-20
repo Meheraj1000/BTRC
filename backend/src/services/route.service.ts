@@ -1,5 +1,6 @@
 import type { Prisma, RoleCode, UserStatus } from "@prisma/client";
 import type { Request } from "express";
+import { env } from "../config/env.js";
 import { ApiError } from "../lib/apiResponse.js";
 import { prisma } from "../lib/prisma.js";
 import {
@@ -152,7 +153,7 @@ function normalizeWrite(body: RouteWriteInput) {
     endLat: body.endLat,
     endLng: body.endLng,
     city: body.city.trim(),
-    allowedSpeed: body.allowedSpeed ?? 40,
+    allowedSpeed: body.allowedSpeed ?? env.GPS_DEFAULT_SPEED_LIMIT_KMH,
     polyline,
     stops,
   };

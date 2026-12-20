@@ -125,6 +125,8 @@ export const packOps: Record<string, string> = {
   "OPEN": "খোলা",
   "ACKNOWLEDGED": "স্বীকৃত",
   "INVESTIGATING": "তদন্তাধীন",
+  "VERIFIED_ACCIDENT": "দুর্ঘটনা নিশ্চিত",
+  "Verify accident": "দুর্ঘটনা যাচাই",
   "RESPONDING": "প্রতিক্রিয়ায়",
   "DISPATCHED": "প্রেরিত",
   "RESOLVED": "সমাধান",

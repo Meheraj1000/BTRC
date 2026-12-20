@@ -13,13 +13,15 @@ export const ACTIVE_SOS_STATUSES: SosStatus[] = [
   "ACKNOWLEDGED",
   "DISPATCHED",
   "INVESTIGATING",
+  "VERIFIED_ACCIDENT",
   "RESPONDING",
 ];
 
 const MONITOR_TRANSITIONS: Record<SosStatus, SosStatus[]> = {
   OPEN: ["ACKNOWLEDGED", "FALSE_ALARM"],
-  ACKNOWLEDGED: ["INVESTIGATING", "DISPATCHED", "RESPONDING", "RESOLVED", "FALSE_ALARM"],
-  INVESTIGATING: ["RESPONDING", "DISPATCHED", "RESOLVED", "FALSE_ALARM"],
+  ACKNOWLEDGED: ["INVESTIGATING", "DISPATCHED", "RESPONDING", "RESOLVED", "FALSE_ALARM", "VERIFIED_ACCIDENT"],
+  INVESTIGATING: ["RESPONDING", "DISPATCHED", "RESOLVED", "FALSE_ALARM", "VERIFIED_ACCIDENT"],
+  VERIFIED_ACCIDENT: ["DISPATCHED", "RESPONDING", "RESOLVED", "FALSE_ALARM"],
   DISPATCHED: ["RESPONDING", "RESOLVED"],
   RESPONDING: ["RESOLVED"],
   RESOLVED: ["CLOSED"],
@@ -460,6 +462,9 @@ export async function getSos(req: Request, id: string) {
 
 export async function updateSosStatus(id: string, status: SosStatus, actorId: string, req?: Request) {
   const existing = await loadSos(id);
+  if (status === "VERIFIED_ACCIDENT" && existing.category !== "ACCIDENT") {
+    throw new ApiError("Only accident SOS requests can be verified as accidents", 422);
+  }
   if (req) {
     await assertPolicePlace(req, {
       busId: existing.busId,

@@ -201,7 +201,7 @@ export function RouteDesk({
       startLng: Number(fd.get("startLng")),
       endLat: Number(fd.get("endLat")),
       endLng: Number(fd.get("endLng")),
-      allowedSpeed: Number(fd.get("allowedSpeed") || 40),
+      allowedSpeed: Number(fd.get("allowedSpeed") || 80),
       polyline,
       stops: stops.length ? stops : undefined,
     };
@@ -419,7 +419,7 @@ export function RouteDesk({
           <label className="text-sm">{t("Code")}<input className="input mt-1" name="code" defaultValue={editing?.code} required /></label>
           <label className="text-sm">{t("Name")}<input className="input mt-1" name="name" defaultValue={editing?.name} required /></label>
           <label className="text-sm">{t("City")}<input className="input mt-1" name="city" defaultValue={editing?.city} required /></label>
-          <label className="text-sm">{t("Speed limit")}<input className="input mt-1" name="allowedSpeed" type="number" defaultValue={editing?.allowedSpeed ?? 40} /></label>
+          <label className="text-sm">{t("Speed limit")}<input className="input mt-1" name="allowedSpeed" type="number" defaultValue={editing?.allowedSpeed ?? 80} /></label>
           <label className="text-sm">{t("Origin name")}<input className="input mt-1" name="startName" defaultValue={editing?.startName} required /></label>
           <label className="text-sm">{t("Destination name")}<input className="input mt-1" name="endName" defaultValue={editing?.endName} required /></label>
           <label className="text-sm">{t("Origin lat")}<input className="input mt-1" name="startLat" type="number" step="any" defaultValue={editing?.startLat} required /></label>

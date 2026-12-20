@@ -34,4 +34,4 @@ Password: `Demo@12345`
 - Passenger: `passenger.fatima@demo.bd`
 - Driver: `driver.rahim@demo.bd`
 
-This app talks to the same REST API as the web client. GPS from the phone is labeled `DEVICE` and is rejected while `GPS_SOURCE_MODE=SIMULATION`.
+This app talks to the same REST API as the web client. Authenticated driver phone locations are labeled `MOBILE` and include the phone-reported accuracy and timestamp. A connected physical tracker takes priority while it is online; mobile GPS is accepted as a fallback.

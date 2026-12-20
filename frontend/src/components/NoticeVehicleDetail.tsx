@@ -103,7 +103,7 @@ export function NoticeVehicleDetail({
               registrationNo: detail.registrationNo,
               operationalStatus: detail.operationalStatus ?? "ACTIVE",
               route: detail.route?.name
-                ? { name: detail.route.name, allowedSpeed: detail.route.allowedSpeed ?? 40, city: "" }
+                ? { name: detail.route.name, allowedSpeed: detail.route.allowedSpeed ?? 80, city: "" }
                 : null,
             },
           });

@@ -15,7 +15,7 @@ class _DriverHomeState extends State<DriverHome> {
   String? status;
   List trips = [];
   List sosItems = [];
-  bool sosConfirm = false;
+  String? sosCategory;
   bool sosBusy = false;
   String? sosKey;
 
@@ -72,18 +72,22 @@ class _DriverHomeState extends State<DriverHome> {
       "longitude": pos.longitude,
       "speed": (pos.speed * 3.6).clamp(0, 120),
       "heading": pos.heading.clamp(0, 360),
-      "source": "DEVICE",
+      "accuracyMeters": pos.accuracy,
+      "timestamp": pos.timestamp.toUtc().toIso8601String(),
+      "source": "MOBILE",
     });
-    setState(() => status = "Posted DEVICE location for ${me["data"]["fullName"]}.");
+    setState(() => status = "Posted mobile GPS for ${me["data"]["fullName"]}.");
   }
 
-  Future<void> sos() async {
+  Future<void> sos({required String category}) async {
     setState(() => sosBusy = true);
     try {
       sosKey ??= _uuid();
       final body = <String, dynamic>{
-        "message": "Driver mobile SOS (application workflow, not a real dispatch)",
-        "category": "SAFETY",
+        "message": category == "ACCIDENT"
+            ? "Driver-reported possible accident (application workflow, not a real dispatch)"
+            : "Driver mobile SOS (application workflow, not a real dispatch)",
+        "category": category,
         "idempotencyKey": sosKey,
       };
       try {
@@ -99,7 +103,7 @@ class _DriverHomeState extends State<DriverHome> {
       setState(() {
         status =
             "SOS ${data["existing"] == true ? "already active" : "recorded"} · ${data["status"]} · $loc. Not a live dispatch.";
-        sosConfirm = false;
+        sosCategory = null;
         if (data["existing"] != true) sosKey = null;
       });
       await _load();
@@ -147,7 +151,10 @@ class _DriverHomeState extends State<DriverHome> {
             color: NirapadColors.warningBg,
             child: ListTile(
               title: Text("Simulation-aware driver app"),
-              subtitle: Text("DEVICE posts are rejected unless GPS_SOURCE_MODE=DEVICE. SOS is application-only."),
+              subtitle: Text(
+                "Phone GPS is labeled MOBILE and falls back when a physical tracker is stale. "
+                "Automatic accident sensing is unavailable; use SOS to report an accident.",
+              ),
             ),
           ),
           FilledButton(onPressed: startTrip, child: const Text("Start trip")),
@@ -158,17 +165,26 @@ class _DriverHomeState extends State<DriverHome> {
           const SizedBox(height: 8),
           const Text("Application SOS only. This does not call 999, police, or ambulance."),
           const SizedBox(height: 8),
-          if (!sosConfirm)
+          if (sosCategory == null) ...[
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: NirapadColors.error),
-              onPressed: () => setState(() => sosConfirm = true),
+              onPressed: () => setState(() => sosCategory = "SAFETY"),
               child: const Text("Trigger SOS"),
-            )
-          else
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => setState(() => sosCategory = "ACCIDENT"),
+              child: const Text("Report possible accident"),
+            ),
+          ] else
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: NirapadColors.error),
-              onPressed: sosBusy ? null : sos,
-              child: Text(sosBusy ? "Recording…" : "Confirm SOS (demo workflow)"),
+              onPressed: sosBusy ? null : () => sos(category: sosCategory!),
+              child: Text(
+                sosBusy
+                    ? "Recording…"
+                    : "Confirm ${sosCategory == "ACCIDENT" ? "accident report" : "SOS"}",
+              ),
             ),
           if (status != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(status!)),
           const SizedBox(height: 12),

@@ -145,7 +145,7 @@ export function PoliceVehicleLookup() {
         <input
           className="input max-w-md"
           aria-label={t("Search registration")}
-          placeholder={t("Registration number (e.g. DHAKA-METRO-D-DEMO-11)")}
+          placeholder={t("Registration number (e.g. DHAKA-METRO-BA-11-4827)")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           autoFocus

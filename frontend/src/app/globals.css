@@ -40,6 +40,10 @@ body {
   max-width: 100%;
 }
 
+html {
+  overflow-x: clip;
+}
+
 body {
   font-family: var(--font-body);
   color: var(--text-primary);

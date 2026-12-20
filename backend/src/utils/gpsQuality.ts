@@ -26,6 +26,9 @@ export function assertGpsJump(
 ) {
   if (!previous) return;
   const ageMs = next.timestamp.getTime() - new Date(previous.timestamp).getTime();
+  if (ageMs <= 0) {
+    throw new ApiError("GPS timestamp must be newer than the latest reading", 409);
+  }
   if (ageMs > 60 * 60 * 1000) return;
   const meters = haversineMeters(
     { lat: Number(previous.latitude), lng: Number(previous.longitude) },
@@ -34,6 +37,39 @@ export function assertGpsJump(
   if (meters > env.GPS_MAX_JUMP_KM * 1000) {
     throw new ApiError("Unrealistic GPS jump rejected", 422);
   }
+}
+
+export function assertGpsAccuracy(accuracyMeters: number | undefined, required = false) {
+  if (accuracyMeters === undefined) {
+    if (required) throw new ApiError("GPS accuracy is required for this location source", 422);
+    return;
+  }
+  if (
+    !Number.isFinite(accuracyMeters) ||
+    accuracyMeters < 0 ||
+    accuracyMeters > env.GPS_MAX_ACCURACY_METERS
+  ) {
+    throw new ApiError(`GPS accuracy must be between 0 and ${env.GPS_MAX_ACCURACY_METERS} meters`, 422);
+  }
+}
+
+export function assertGpsSourcePriority(
+  previous: { source: string; deviceId?: string | null; timestamp: Date } | null,
+  incomingSource: string,
+  now = Date.now(),
+) {
+  if (!previous || trackingState(previous.timestamp, now) !== "ONLINE") return;
+  const priority = (source: string) => source === "DEVICE" ? 2 : source === "MOBILE" ? 1 : 0;
+  if (priority(previous.source) > priority(incomingSource)) {
+    throw new ApiError(`${previous.source} GPS is active; lower-priority sources are fallback only`, 409);
+  }
+}
+
+export function toAlertDataSource(source: string) {
+  if (source === "DEVICE" || source === "MOBILE") return "REAL" as const;
+  if (source === "PUBLIC_DATASET") return "PUBLIC_DATASET" as const;
+  if (source === "SYNTHETIC") return "SYNTHETIC" as const;
+  return "SIMULATED" as const;
 }
 
 export function trackingState(timestamp: Date | string, now = Date.now()): TrackingState {

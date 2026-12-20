@@ -42,7 +42,7 @@ function withIssueColor<T extends {
     complianceStatus: row.bus.complianceState?.status,
     operationalStatus: row.bus.operationalStatus,
     speed: Number(row.speed),
-    allowedSpeed: row.bus.route?.allowedSpeed ?? null,
+    allowedSpeed: row.bus.route?.allowedSpeed ?? env.GPS_DEFAULT_SPEED_LIMIT_KMH,
     overspeedMargin: env.GPS_OVERSPEED_MARGIN_KMH,
     openCase: open.has(row.busId),
   });
@@ -66,11 +66,12 @@ const ingestSchema = z.object({
   longitude: z.number().min(-180).max(180),
   speed: z.number().min(0).max(200),
   heading: z.number().min(0).max(360),
+  accuracyMeters: z.number().min(0).max(10000).optional(),
   timestamp: z.string().optional(),
   routeId: z.string().uuid().optional(),
   driverId: z.string().uuid().optional(),
   tripId: z.string().uuid().optional(),
-  source: z.enum(["SIMULATION", "DEVICE", "PUBLIC_DATASET", "SYNTHETIC"]).optional(),
+  source: z.enum(["SIMULATION", "DEVICE", "MOBILE", "PUBLIC_DATASET", "SYNTHETIC"]).optional(),
 });
 
 function deviceKeyOrUser(req: Request, res: Response, next: NextFunction) {
@@ -99,6 +100,9 @@ router.post("/location", gpsIngestLimiter, deviceKeyOrUser, validate(ingestSchem
       );
       await markGpsDeviceSeen(device.id);
       return ok(res, data, "Device location stored");
+    }
+    if (req.body.source === "MOBILE" && !req.user?.roles.includes("DRIVER")) {
+      throw new ApiError("Mobile GPS updates are reserved for authenticated drivers", 403);
     }
     if (req.body.source === "DEVICE" && env.GPS_SOURCE_MODE !== "DEVICE") {
       throw new ApiError("DEVICE source rejected while GPS_SOURCE_MODE is SIMULATION. Use a connected device key.", 400);
@@ -134,7 +138,7 @@ router.get("/live", gpsReadLimiter, optionalAuth, async (req, res, next) => {
     const items = scoped.map((row) => projectScoped(withIssueColor(row, open), req.user?.roles, ownerCompany));
     return ok(res, {
       projection: canSeeOperationalGps(req.user?.roles) ? "OPERATIONAL" : "PUBLIC",
-      dataLabel: env.GPS_SOURCE_MODE === "DEVICE" ? "REAL" : "SIMULATED",
+      dataLabel: "MIXED — inspect source field per row",
       items,
     });
   } catch (err) {
@@ -170,7 +174,7 @@ router.get("/nearby", gpsReadLimiter, optionalAuth, async (req, res, next) => {
       .sort((a, b) => a.distanceM - b.distanceM);
     return ok(res, {
       projection: canSeeOperationalGps(req.user?.roles) ? "OPERATIONAL" : "PUBLIC",
-      dataLabel: env.GPS_SOURCE_MODE === "DEVICE" ? "REAL" : "SIMULATED",
+      dataLabel: "MIXED — inspect source field per row",
       items,
     });
   } catch (err) {
@@ -250,8 +254,8 @@ router.get("/source-mode", (_req, res) => {
   return ok(res, {
     mode: env.GPS_SOURCE_MODE,
     note: env.GPS_SOURCE_MODE === "SIMULATION"
-      ? "No physical GPS device or government feed is connected."
-      : "DEVICE mode is enabled. Confirm a real ingest source is configured.",
+      ? "SIMULATION is the default for untrusted feeds. Device-key trackers and authenticated driver mobile GPS are accepted and labeled separately."
+      : "DEVICE mode is enabled. Physical trackers use device keys; driver mobile GPS is a fallback when a tracker is stale.",
   });
 });
 

@@ -1,31 +1,28 @@
-import { AlertSeverity, AlertType, type RouteComplianceStatus } from "@prisma/client";
+import { AlertSeverity, AlertType, type GpsDataSource, type RouteComplianceStatus } from "@prisma/client";
 import { env } from "../config/env.js";
 import { prisma } from "../lib/prisma.js";
 import { ApiError } from "../lib/apiResponse.js";
 import { broadcastAlert, broadcastRouteStatus } from "../lib/socket.js";
 import { distanceToPolylineMeters, parsePolyline } from "../utils/geo.js";
 import { deviationAgainstRoad } from "../utils/roadRoute.js";
-import { trackingState } from "../utils/gpsQuality.js";
-import { classifyDistance, complianceTransitioned, nextComplianceState } from "../utils/routeCompliance.js";
+import { toAlertDataSource, trackingState } from "../utils/gpsQuality.js";
+import {
+  classifyDistance,
+  complianceTransitioned,
+  deviationDurationExceeded,
+  nextComplianceState,
+} from "../utils/routeCompliance.js";
 import { projectComplianceState } from "../utils/routeDto.js";
 import { busPlaceWhere, policeCityScope, routePlaceWhere } from "../utils/policeArea.js";
 import { ownerCompanyId, pagination } from "../utils/scope.js";
 import type { Request } from "express";
 import { notifyCompanyOwner, notifyRoles, notifyUser } from "./notification.service.js";
 
-const complianceAlertCooldown = new Map<string, number>();
-
-function shouldAlert(busId: string, cooldownMs = 120000) {
-  const last = complianceAlertCooldown.get(busId) ?? 0;
-  if (Date.now() - last < cooldownMs) return false;
-  complianceAlertCooldown.set(busId, Date.now());
-  return true;
-}
-
 export function complianceThresholds() {
   return {
     nearMeters: env.ROUTE_NEAR_THRESHOLD_METERS,
     offMeters: env.ROUTE_DEVIATION_THRESHOLD_METERS,
+    deviationDurationSeconds: env.ROUTE_DEVIATION_DURATION_SECONDS,
     consecutiveOff: env.ROUTE_DEVIATION_CONSECUTIVE,
     consecutiveOn: env.ROUTE_RETURN_CONSECUTIVE,
   };
@@ -44,6 +41,7 @@ export async function evaluateAndPersistCompliance(input: {
   longitude: number;
   timestamp: Date;
   previousTimestamp?: Date | null;
+  source: GpsDataSource;
   driverId?: string | null;
   tripId?: string | null;
 }) {
@@ -103,11 +101,29 @@ export async function evaluateAndPersistCompliance(input: {
   const chordM = line.length ? distanceToPolylineMeters(point, line) : Number.POSITIVE_INFINITY;
   const deviationM = await deviationAgainstRoad(point, line, chordM, thresholds.offMeters);
   const sample = classifyDistance(deviationM, thresholds);
-  const next = nextComplianceState(
+  let next = nextComplianceState(
     { status: fromStatus, consecutiveOff, consecutiveOn },
     sample,
     thresholds,
   );
+  if (
+    next.status === "OFF_ROUTE" &&
+    fromStatus !== "OFF_ROUTE" &&
+    thresholds.deviationDurationSeconds > 0
+  ) {
+    let deviationStartedAt = new Date();
+    if (fromStatus === "DEVIATING" && previous && previous.consecutiveOff > 0) {
+      const event = await prisma.routeComplianceEvent.findFirst({
+        where: { busId: input.busId, routeId: input.routeId, toStatus: "DEVIATING" },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
+      });
+      deviationStartedAt = event?.createdAt ?? previous.updatedAt;
+    }
+    if (!deviationDurationExceeded(deviationStartedAt, new Date(), thresholds.deviationDurationSeconds)) {
+      next = { ...next, status: "DEVIATING" };
+    }
+  }
 
   await upsertState(input.busId, input.routeId, next, deviationM);
 
@@ -121,7 +137,7 @@ export async function evaluateAndPersistCompliance(input: {
       latitude: input.latitude,
       longitude: input.longitude,
     });
-    if (next.status === "OFF_ROUTE" && shouldAlert(input.busId)) {
+    if (next.status === "OFF_ROUTE") {
       await raiseDeviationAlert(input, deviationM);
     }
   }
@@ -200,6 +216,8 @@ async function raiseDeviationAlert(
     routeId?: string | null;
     latitude: number;
     longitude: number;
+    timestamp: Date;
+    source: GpsDataSource;
     city?: string | null;
   },
   deviationM: number,
@@ -216,7 +234,8 @@ async function raiseDeviationAlert(
       longitude: input.longitude,
       deviationM,
       message: `Route deviation ${Math.round(deviationM)} m for ${input.registrationNo}`,
-      dataSource: env.GPS_SOURCE_MODE === "DEVICE" ? "REAL" : "SIMULATED",
+      dataSource: toAlertDataSource(input.source),
+      createdAt: input.timestamp,
     },
   });
   if (input.driverId) {
@@ -228,7 +247,7 @@ async function raiseDeviationAlert(
         description: alert.message,
         latitude: input.latitude,
         longitude: input.longitude,
-        dataSource: env.GPS_SOURCE_MODE === "DEVICE" ? "REAL" : "SIMULATED",
+        dataSource: toAlertDataSource(input.source),
       },
     });
     await prisma.driver.update({

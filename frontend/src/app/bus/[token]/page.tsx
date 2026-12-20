@@ -198,9 +198,9 @@ export default function PublicBusQrPage() {
   return (
     <div className="min-h-[100dvh] bg-[var(--background)] px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
       <div className="mx-auto w-full max-w-lg space-y-4">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <BrandMark subtitle={t("Scan bus QR")} href="/" />
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <LanguageToggle />
             <Link href="/" className="btn btn-ghost text-xs">{t("Home")}</Link>
           </div>
