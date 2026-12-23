@@ -72,6 +72,12 @@ const ingestSchema = z.object({
   driverId: z.string().uuid().optional(),
   tripId: z.string().uuid().optional(),
   source: z.enum(["SIMULATION", "DEVICE", "MOBILE", "PUBLIC_DATASET", "SYNTHETIC"]).optional(),
+  accelXMs2: z.number().finite().optional(),
+  accelYMs2: z.number().finite().optional(),
+  accelZMs2: z.number().finite().optional(),
+  gyroXDps: z.number().finite().optional(),
+  gyroYDps: z.number().finite().optional(),
+  gyroZDps: z.number().finite().optional(),
 });
 
 function deviceKeyOrUser(req: Request, res: Response, next: NextFunction) {

@@ -169,7 +169,7 @@ export function AppShell({
               </button>
               <div className="min-w-0 flex-1">
                 <h1 className="font-display text-base font-semibold leading-snug tracking-tight sm:text-lg md:text-xl">{t(title)}</h1>
-                <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-[var(--text-secondary)] sm:text-sm">{t(guide)}</p>
+                {guide ? <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-[var(--text-secondary)] sm:text-sm">{t(guide)}</p> : null}
                 <p className="truncate text-[11px] text-[var(--text-muted)] sm:text-xs">{t("Signed in as")} {user.fullName}</p>
               </div>
               <div className="hidden shrink-0 items-center gap-2 md:flex">

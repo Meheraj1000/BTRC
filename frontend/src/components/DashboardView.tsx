@@ -233,48 +233,117 @@ export function DashboardView({
   const showSos = variant === "admin" || variant === "government" || variant === "police";
   const showPassengers = variant === "admin" || variant === "government";
   const showAudit = variant === "admin" && roles.includes("SUPER_ADMIN");
+  const count = (value: unknown) => (typeof value === "number" ? value : 0);
+  const routeIssues = count(cards.vehiclesOffRoute) + count(cards.vehiclesDeviating);
 
   return (
     <div className="space-y-5">
       {error && <ErrorState message={error} />}
-      <p className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-muted)]">
-        {t(
-          "Central monitoring uses live API counts from this deployment. GPS is SIMULATED. Route status is rule-based, not AI. Verification is MANUAL / SIMULATED.",
-        )}
+      <p className="text-xs text-[var(--text-muted)]">
+        {t("GPS is SIMULATED. Route status is rule-based. Verification is MANUAL / SIMULATED.")}
       </p>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard
-          label="Vehicles"
-          value={cards.totalBuses ?? "—"}
-          hint={
-            <>
-              {cards.activeBuses ?? 0} {t("active")}
-            </>
-          }
-        />
-        <StatCard label="Inactive / offline" value={`${cards.inactiveBuses ?? 0} / ${cards.offlineBuses ?? 0}`} />
-        {showVerification && <StatCard label="Pending verification" value={cards.pendingVehicleVerification ?? "—"} hint="Manual / simulated" />}
-        {showVerification && <StatCard label="Suspended vehicles" value={cards.suspendedVehicles ?? "—"} />}
-        <StatCard
-          label="Drivers"
-          value={cards.totalDrivers ?? "—"}
-          hint={
-            <>
-              {cards.activeDrivers ?? 0} {t("active")}
-            </>
-          }
-        />
-        {showVerification && <StatCard label="Pending licenses" value={cards.pendingLicense ?? "—"} />}
-        <StatCard label="Active routes" value={cards.activeRoutes ?? "—"} />
-        <StatCard label="GPS online / stale" value={`${cards.vehiclesOnline ?? 0} / ${cards.vehiclesStale ?? 0}`} />
-        <StatCard label="On route" value={cards.vehiclesOnRoute ?? "—"} hint="Rule-based" />
-        <StatCard label="Off route / deviating" value={`${cards.vehiclesOffRoute ?? 0} / ${cards.vehiclesDeviating ?? 0}`} hint="Rule-based" />
-        <StatCard label="Deviations today" value={cards.deviationsToday ?? cards.routeViolations ?? "—"} />
-        <StatCard label="Overspeed today" value={cards.overspeedingAlerts ?? "—"} />
-        {showSos && <StatCard label="Open SOS" value={cards.openSos ?? cards.emergencyAlerts ?? "—"} />}
-        <StatCard label="Open complaints" value={cards.complaints ?? "—"} />
-        {showPassengers && <StatCard label="Passengers" value={cards.totalPassengers ?? "—"} />}
-      </div>
+      <section>
+        <h2 className="section-label mb-2">{t("Fleet")}</h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            label="Vehicles"
+            value={cards.totalBuses ?? "—"}
+            hint={
+              <>
+                {cards.activeBuses ?? 0} {t("active")}
+              </>
+            }
+          />
+          <StatCard
+            label="Drivers"
+            value={cards.totalDrivers ?? "—"}
+            hint={
+              <>
+                {cards.activeDrivers ?? 0} {t("active")}
+              </>
+            }
+          />
+          {showPassengers && <StatCard label="Passengers" value={cards.totalPassengers ?? "—"} />}
+          <StatCard label="Active routes" value={cards.activeRoutes ?? "—"} />
+        </div>
+      </section>
+      <section>
+        <h2 className="section-label mb-2">{t("Needs attention")}</h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            label="Inactive / offline"
+            value={`${cards.inactiveBuses ?? 0} / ${cards.offlineBuses ?? 0}`}
+            accent={count(cards.inactiveBuses) + count(cards.offlineBuses) > 0 ? "warn" : "brand"}
+          />
+          {showVerification && (
+            <StatCard
+              label="Pending verification"
+              value={cards.pendingVehicleVerification ?? "—"}
+              hint="Manual / simulated"
+              accent={count(cards.pendingVehicleVerification) > 0 ? "warn" : "brand"}
+            />
+          )}
+          {showVerification && (
+            <StatCard
+              label="Suspended vehicles"
+              value={cards.suspendedVehicles ?? "—"}
+              accent={count(cards.suspendedVehicles) > 0 ? "alert" : "brand"}
+            />
+          )}
+          {showVerification && (
+            <StatCard
+              label="Pending licenses"
+              value={cards.pendingLicense ?? "—"}
+              accent={count(cards.pendingLicense) > 0 ? "warn" : "brand"}
+            />
+          )}
+        </div>
+      </section>
+      <section>
+        <h2 className="section-label mb-2">{t("Tracking")}</h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <StatCard
+            label="GPS online / stale"
+            value={`${cards.vehiclesOnline ?? 0} / ${cards.vehiclesStale ?? 0}`}
+            hint="SIMULATED GPS"
+            accent={count(cards.vehiclesStale) > 0 ? "warn" : "brand"}
+          />
+          <StatCard label="On route" value={cards.vehiclesOnRoute ?? "—"} hint="Rule-based" />
+          <StatCard
+            label="Off route / deviating"
+            value={`${cards.vehiclesOffRoute ?? 0} / ${cards.vehiclesDeviating ?? 0}`}
+            hint="Rule-based"
+            accent={routeIssues > 0 ? "alert" : "brand"}
+          />
+        </div>
+      </section>
+      <section>
+        <h2 className="section-label mb-2">{t("Alerts")}</h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            label="Deviations today"
+            value={cards.deviationsToday ?? cards.routeViolations ?? "—"}
+            accent={count(cards.deviationsToday ?? cards.routeViolations) > 0 ? "warn" : "brand"}
+          />
+          <StatCard
+            label="Overspeed today"
+            value={cards.overspeedingAlerts ?? "—"}
+            accent={count(cards.overspeedingAlerts) > 0 ? "warn" : "brand"}
+          />
+          {showSos && (
+            <StatCard
+              label="Open SOS"
+              value={cards.openSos ?? cards.emergencyAlerts ?? "—"}
+              accent={count(cards.openSos ?? cards.emergencyAlerts) > 0 ? "alert" : "brand"}
+            />
+          )}
+          <StatCard
+            label="Open complaints"
+            value={cards.complaints ?? "—"}
+            accent={count(cards.complaints) > 0 ? "warn" : "brand"}
+          />
+        </div>
+      </section>
 
       {showMap && (
         <div id="live-monitoring-map">

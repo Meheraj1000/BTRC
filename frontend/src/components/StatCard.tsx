@@ -6,20 +6,23 @@ export function StatCard({
   label,
   value,
   hint,
+  accent = "brand",
 }: {
   label: string;
   value: number | string;
   hint?: React.ReactNode;
+  accent?: "brand" | "warn" | "alert";
 }) {
   const { t } = useI18n();
+  const bar = accent === "alert" ? "bg-[var(--error)]" : accent === "warn" ? "bg-[var(--warning)]" : "bg-brand-600";
   return (
-    <div className="card relative overflow-hidden p-4">
-      <div className="absolute inset-y-0 left-0 w-1 bg-brand-600" aria-hidden />
-      <div className="pl-2">
-        <div className="section-label">{t(label)}</div>
-        <div className="font-display mt-1 text-2xl font-semibold tracking-tight text-ink-900">{value}</div>
+    <div className="card relative flex h-full min-h-[6.5rem] flex-col overflow-hidden p-4">
+      <div className={`absolute inset-y-0 left-0 w-1 ${bar}`} aria-hidden />
+      <div className="flex flex-1 flex-col pl-2">
+        <div className="section-label leading-snug">{t(label)}</div>
+        <div className="font-display mt-2 text-[1.75rem] font-semibold leading-none tracking-tight text-ink-900">{value}</div>
         {hint != null && hint !== false && (
-          <div className="mt-1 text-xs text-[var(--text-muted)]">{typeof hint === "string" ? t(hint) : hint}</div>
+          <div className="mt-auto pt-2 text-xs text-[var(--text-muted)]">{typeof hint === "string" ? t(hint) : hint}</div>
         )}
       </div>
     </div>

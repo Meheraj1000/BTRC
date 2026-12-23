@@ -32,6 +32,8 @@ const schema = z.object({
   ROUTE_NEAR_THRESHOLD_METERS: z.coerce.number().default(100),
   ROUTE_DEVIATION_CONSECUTIVE: z.coerce.number().int().min(1).default(3),
   ROUTE_RETURN_CONSECUTIVE: z.coerce.number().int().min(1).default(2),
+  ACCIDENT_IMPACT_MPS2: z.coerce.number().positive().default(34),
+  ACCIDENT_GYRO_DPS: z.coerce.number().positive().default(250),
   UPLOAD_DIR: z.string().default("./uploads"),
   MAX_UPLOAD_MB: z.coerce.number().default(5),
   MEDIA_DIR: z.string().default("./storage/media"),

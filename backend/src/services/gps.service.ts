@@ -19,6 +19,8 @@ import {
 import { hasPermission } from "../utils/permissions.js";
 import { notifyCompanyOwner, notifyRoles, notifyUser } from "./notification.service.js";
 import { evaluateAndPersistCompliance } from "./routeCompliance.service.js";
+import { evaluateAccidentSensors, type AccidentSensorInput } from "../utils/accidentSensor.js";
+import { recordPossibleAccident } from "./sos.service.js";
 
 export type GpsIngest = {
   busId: string;
@@ -33,7 +35,7 @@ export type GpsIngest = {
   driverId?: string;
   tripId?: string;
   source?: GpsDataSource;
-};
+} & AccidentSensorInput;
 
 async function assertCanIngest(actor: { id: string; roles: RoleCode[] } | undefined, bus: { id: string; driverId: string | null }) {
   if (!actor) throw new ApiError("Authentication required", 401);
@@ -78,6 +80,7 @@ export async function ingestLocation(
     throw new ApiError("GPS timestamp is required for hardware and mobile readings", 422);
   }
   assertGpsAccuracy(input.accuracyMeters, source === GpsDataSource.DEVICE || source === GpsDataSource.MOBILE);
+  const sensors = evaluateAccidentSensors(input);
   const timestamp = parseGpsTimestamp(input.timestamp);
   const previous = await prisma.gpsLatestLocation.findUnique({ where: { busId: bus.id } });
   assertGpsSourcePriority(previous, source);
@@ -237,6 +240,27 @@ export async function ingestLocation(
       timestamp,
       source,
       message: `Overspeed ${input.speed} km/h (limit ${allowedSpeed}) on ${bus.registrationNo}`,
+    });
+  }
+
+  if (sensors.present && sensors.impact) {
+    await recordPossibleAccident({
+      busId: bus.id,
+      registrationNo: bus.registrationNo,
+      companyId: bus.companyId,
+      driverId,
+      driverUserId: bus.driver?.user.id ?? null,
+      tripId,
+      routeId,
+      city: bus.route?.city ?? null,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      speed: input.speed,
+      previousSpeed: previous ? Number(previous.speed) : null,
+      timestamp,
+      source,
+      accelMs2: sensors.accelMs2,
+      gyroDps: sensors.gyroDps,
     });
   }
 

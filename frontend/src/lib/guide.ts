@@ -1,5 +1,5 @@
 const EXACT: Record<string, string> = {
-  "/admin/dashboard": "Start here. This is a summary of buses, alerts, and complaints. Open a section in the menu when you need detail.",
+  "/admin/dashboard": "",
   "/admin/users": "People who can sign in, and what each person is allowed to see.",
   "/admin/drivers": "Driver records for every company.",
   "/admin/buses": "Bus records for every company. Open a row to see its route and driver.",
@@ -90,7 +90,7 @@ const PREFIX: Array<[string, string]> = [
 ];
 
 export function guideFor(pathname: string) {
-  if (EXACT[pathname]) return EXACT[pathname];
+  if (Object.prototype.hasOwnProperty.call(EXACT, pathname)) return EXACT[pathname];
   const nested = PREFIX.find(([prefix]) => pathname.startsWith(prefix));
   return nested?.[1] ?? "Use the menu to open the part you need. The title of each page says what you can do there.";
 }

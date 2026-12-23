@@ -1,6 +1,10 @@
 export const packDash: Record<string, string> = {
-  "Central monitoring uses live API counts from this deployment. GPS is SIMULATED. Route status is rule-based, not AI. Verification is MANUAL / SIMULATED.":
-    "কেন্দ্রীয় নজরদারি এই স্থাপনার লাইভ এপিআই সংখ্যা ব্যবহার করে। জিপিএস সিমুলেটেড। রুট অবস্থা নিয়মভিত্তিক, এআই নয়। যাচাই ম্যানুয়াল / সিমুলেটেড।",
+  "GPS is SIMULATED. Route status is rule-based. Verification is MANUAL / SIMULATED.":
+    "জিপিএস সিমুলেটেড। রুট অবস্থা নিয়মভিত্তিক। যাচাই ম্যানুয়াল / সিমুলেটেড।",
+  "Fleet": "বহর",
+  "Needs attention": "নজর দরকার",
+  "Tracking": "অবস্থান নজরদারি",
+  "SIMULATED GPS": "সিমুলেটেড জিপিএস",
   "Vehicles": "যানবাহন",
   "Inactive / offline": "নিষ্ক্রিয় / অফলাইন",
   "Pending verification": "যাচাই অপেক্ষমাণ",

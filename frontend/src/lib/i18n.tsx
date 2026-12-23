@@ -301,8 +301,6 @@ const bn: Record<string, string> = {
   "Medium": "মাঝারি",
   "High": "বেশি",
   "Critical": "অতি জরুরি",
-  "Start here. This is a summary of buses, alerts, and complaints. Open a section in the menu when you need detail.":
-    "এখান থেকে শুরু করুন। এটা বাস, সতর্কতা ও অভিযোগের সারাংশ। বিস্তারিত লাগলে মেনু থেকে একটি অংশ খুলুন।",
   "People who can sign in, and what each person is allowed to see.": "যারা প্রবেশ করতে পারেন, এবং কে কী দেখতে পারবেন।",
   "Driver records for every company.": "সব কোম্পানির চালকের তথ্য।",
   "Bus records for every company. Open a row to see its route and driver.": "সব কোম্পানির বাসের তথ্য। রুট ও চালক দেখতে একটি সারি খুলুন।",

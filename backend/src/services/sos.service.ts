@@ -1,12 +1,13 @@
-import { AlertStatus, SosLocationSource, SosStatus, type Prisma, type RoleCode } from "@prisma/client";
+import { AlertStatus, SosLocationSource, SosStatus, type GpsDataSource, type Prisma, type RoleCode } from "@prisma/client";
 import type { Request } from "express";
 import { prisma } from "../lib/prisma.js";
 import { ApiError } from "../lib/apiResponse.js";
 import { broadcastAlert, broadcastSos, emitToUser } from "../lib/socket.js";
-import { notifyRoles, notifyUser } from "./notification.service.js";
+import { notifyCompanyOwner, notifyRoles, notifyUser } from "./notification.service.js";
 import { hasPermission } from "../utils/permissions.js";
 import { assertPolicePlace, cityForPoint, placeRecordFilter, policeCityScope } from "../utils/policeArea.js";
 import { pagination } from "../utils/scope.js";
+import { toAlertDataSource } from "../utils/gpsQuality.js";
 
 export const ACTIVE_SOS_STATUSES: SosStatus[] = [
   "OPEN",
@@ -492,6 +493,139 @@ export async function updateSosStatus(id: string, status: SosStatus, actorId: st
   emitRealtime(row);
   void actorId;
   return projectSos(row, "monitor");
+}
+
+/**
+ * Opens a possible-accident SOS from validated GPS plus impact sensors.
+ * The record stays unverified until an authorized monitor changes the status.
+ */
+export async function recordPossibleAccident(input: {
+  busId: string;
+  registrationNo: string;
+  companyId: string;
+  driverId?: string | null;
+  driverUserId?: string | null;
+  tripId?: string | null;
+  routeId?: string | null;
+  city?: string | null;
+  latitude: number;
+  longitude: number;
+  speed: number;
+  previousSpeed?: number | null;
+  timestamp: Date;
+  source: GpsDataSource;
+  accelMs2: number | null;
+  gyroDps: number | null;
+}) {
+  const active = await prisma.sosRequest.findFirst({
+    where: { busId: input.busId, category: "ACCIDENT", status: { in: ACTIVE_SOS_STATUSES } },
+    select: { id: true },
+  });
+  if (active) return { created: false, sosId: active.id };
+
+  const openAlert = await prisma.alert.findFirst({
+    where: { busId: input.busId, type: "ACCIDENT", status: { in: ["OPEN", "ACKNOWLEDGED"] } },
+    select: { id: true },
+  });
+  if (openAlert) return { created: false, sosId: null };
+
+  const speedNote = input.previousSpeed != null && input.previousSpeed - input.speed >= 25
+    ? ` GPS speed also fell from ${input.previousSpeed} to ${input.speed} km/h.`
+    : "";
+  const sensorNote = [
+    input.accelMs2 != null ? `accelerometer ${input.accelMs2.toFixed(1)} m/s²` : null,
+    input.gyroDps != null ? `gyroscope ${input.gyroDps.toFixed(1)} deg/s` : null,
+  ].filter(Boolean).join(", ");
+  const message = `Possible accident on ${input.registrationNo}. Impact sensors reported ${sensorNote} with ${input.source} GPS at ${input.latitude.toFixed(5)}, ${input.longitude.toFixed(5)}.${speedNote} This is not a confirmed accident.`;
+
+  const alert = await prisma.alert.create({
+    data: {
+      type: "ACCIDENT",
+      severity: "CRITICAL",
+      busId: input.busId,
+      driverId: input.driverId ?? undefined,
+      tripId: input.tripId ?? undefined,
+      routeId: input.routeId ?? undefined,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      speed: input.speed,
+      message,
+      dataSource: toAlertDataSource(input.source),
+      createdAt: input.timestamp,
+    },
+  });
+
+  let sosId: string | null = null;
+  if (input.driverUserId) {
+    const created = await prisma.sosRequest.create({
+      data: {
+        userId: input.driverUserId,
+        roleHint: "DRIVER",
+        busId: input.busId,
+        tripId: input.tripId ?? undefined,
+        routeId: input.routeId ?? undefined,
+        driverId: input.driverId ?? undefined,
+        alertId: alert.id,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        locationSource: SosLocationSource.VEHICLE,
+        locationAt: input.timestamp,
+        message,
+        category: "ACCIDENT",
+        status: "OPEN",
+      },
+      include: SOS_INCLUDE,
+    });
+    sosId = created.id;
+    await notifyUser({
+      userId: input.driverUserId,
+      type: "SOS",
+      title: "Possible accident recorded",
+      body: message,
+      payload: { sosId: created.id, alertId: alert.id, busId: input.busId },
+    });
+    emitRealtime(created);
+  }
+
+  try {
+    broadcastAlert({
+      id: alert.id,
+      type: alert.type,
+      severity: alert.severity,
+      status: alert.status,
+      message: alert.message,
+      registrationNo: input.registrationNo,
+      createdAt: alert.createdAt,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      sosId,
+      dataLabel: "POSSIBLE ACCIDENT — not confirmed from GPS alone",
+    }, input.companyId, input.city ?? null);
+  } catch {
+    // sockets may be unavailable in tests
+  }
+
+  const payload = {
+    alertId: alert.id,
+    sosId,
+    busId: input.busId,
+    latitude: input.latitude,
+    longitude: input.longitude,
+    city: input.city ?? null,
+  };
+  await notifyRoles(["SUPER_ADMIN", "GOVERNMENT", "POLICE", "BRTA"], {
+    type: "SOS",
+    title: "Possible accident",
+    body: message,
+    payload,
+  });
+  await notifyCompanyOwner(input.companyId, {
+    type: "SOS",
+    title: "Possible accident",
+    body: message,
+    payload,
+  });
+  return { created: true, sosId };
 }
 
 export async function cancelSos(req: Request, id: string) {
