@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { SiteFooter } from "@/components/SiteFooter";
 import { ShareVideoPanel } from "@/components/media/ShareVideoPanel";
 import { Badge, ErrorState } from "@/components/StatCard";
 import { api, getToken } from "@/lib/api";
@@ -196,8 +197,8 @@ export default function PublicBusQrPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--background)] px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
-      <div className="mx-auto w-full max-w-lg space-y-4">
+    <div className="flex min-h-[100dvh] flex-col bg-[var(--background)]">
+      <div className="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 py-6 pt-[max(1.5rem,env(safe-area-inset-top))]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <BrandMark subtitle={t("Scan bus QR")} href="/" />
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -424,6 +425,7 @@ export default function PublicBusQrPage() {
           </>
         )}
       </div>
+      <SiteFooter publicLinks />
     </div>
   );
 }

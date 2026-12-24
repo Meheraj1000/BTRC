@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { SiteFooter } from "@/components/SiteFooter";
 import { api } from "@/lib/api";
 import { LanguageToggle, useI18n } from "@/lib/i18n";
 
@@ -64,6 +65,7 @@ export default function DriverRegisterPage() {
 
   return (
     <div className="auth-shell">
+      <div className="auth-shell-main">
       <form onSubmit={onSubmit} className="auth-panel animate-fade-up max-w-lg">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <BrandMark subtitle={t("Driver self-registration")} href="/" />
@@ -173,6 +175,8 @@ export default function DriverRegisterPage() {
           <Link href="/register" className="font-semibold text-brand-600 hover:text-brand-700">{t("Passenger register")}</Link>
         </p>
       </form>
+      </div>
+      <SiteFooter tone="dark" publicLinks />
     </div>
   );
 }

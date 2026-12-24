@@ -61,6 +61,39 @@ function fmtWhen(value?: string | null) {
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
 }
 
+function prettyType(value?: string | null) {
+  if (!value) return "—";
+  return value.replaceAll("_", " ");
+}
+
+function labelOf(value?: string | null) {
+  return value ? statusLabel(value) : "—";
+}
+
+function MonitorMark({ kind }: { kind: "bus" | "driver" | "route" }) {
+  return (
+    <span className="monitor-item-mark" aria-hidden>
+      {kind === "bus" ? (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <rect x="4" y="4" width="16" height="13" rx="2.5" />
+          <path d="M4 12h16M8 17v2M16 17v2M7.5 8.5h.01M16.5 8.5h.01" />
+        </svg>
+      ) : kind === "driver" ? (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <circle cx="12" cy="8" r="3.2" />
+          <path d="M5.5 19c1.2-3.2 3.4-4.8 6.5-4.8s5.3 1.6 6.5 4.8" />
+        </svg>
+      ) : (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <circle cx="6.5" cy="7" r="2.2" />
+          <circle cx="17.5" cy="17" r="2.2" />
+          <path d="M8.4 8.4 15.6 15.6" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 async function loadEveryPage<T>(path: string, params: URLSearchParams) {
   const pageSize = 100;
   const items: T[] = [];
@@ -192,8 +225,8 @@ export function MonitorListPage({
         {error && <ErrorState message={error} />}
 
         {kind === "vehicles" && (
-          <section className="card p-4">
-            <div className="toolbar mb-3">
+          <section className="monitor-board">
+            <div className="toolbar">
               <input
                 className="input"
                 aria-label={t("Search vehicles")}
@@ -208,10 +241,10 @@ export function MonitorListPage({
                 onChange={(e) => setVehicleStatus(e.target.value)}
               >
                 <option value="">{t("All statuses")}</option>
-                <option value="ACTIVE">{t("ACTIVE")}</option>
-                <option value="INACTIVE">{t("INACTIVE")}</option>
-                <option value="MAINTENANCE">{t("MAINTENANCE")}</option>
-                <option value="OFFLINE">{t("OFFLINE")}</option>
+                <option value="ACTIVE">{t(statusLabel("ACTIVE"))}</option>
+                <option value="INACTIVE">{t(statusLabel("INACTIVE"))}</option>
+                <option value="MAINTENANCE">{t(statusLabel("MAINTENANCE"))}</option>
+                <option value="OFFLINE">{t(statusLabel("OFFLINE"))}</option>
               </select>
             </div>
             {loading ? (
@@ -227,21 +260,20 @@ export function MonitorListPage({
                     className={`monitor-item${vehicleRowHasIssue(v, issueIds) ? " is-issue" : ""}`}
                     onClick={() => setSelected({ kind: "bus", id: v.id, title: "Vehicle details" })}
                   >
+                    <MonitorMark kind="bus" />
                     <span className="monitor-item-main">
                       <span className="monitor-item-title">{v.registrationNo}</span>
                       <span className="monitor-item-meta">
-                        {v.vehicleType ? v.vehicleType.replaceAll("_", " ") : "—"}
+                        {t(prettyType(v.vehicleType))}
                         {!hideOperator ? ` · ${v.company?.name ?? "—"}` : ""}
                       </span>
                       <span className="monitor-item-meta">
                         {v.driver?.name ?? "—"} · {v.route?.code ?? v.route?.name ?? "—"}
                       </span>
                       <span className="cell-stack">
-                        <Badge tone={tone(v.operationalStatus)}>{v.operationalStatus ?? "—"}</Badge>
-                        <Badge tone={tone(v.trackingState)}>{v.trackingState ?? "—"}</Badge>
-                        <Badge tone={tone(v.complianceStatus)}>
-                          {v.complianceStatus ? t(statusLabel(v.complianceStatus)) : "—"}
-                        </Badge>
+                        <Badge tone={tone(v.operationalStatus)}>{t(labelOf(v.operationalStatus))}</Badge>
+                        <Badge tone={tone(v.trackingState)}>{t(labelOf(v.trackingState))}</Badge>
+                        <Badge tone={tone(v.complianceStatus)}>{t(labelOf(v.complianceStatus))}</Badge>
                       </span>
                     </span>
                     <span className="monitor-item-side">
@@ -254,14 +286,14 @@ export function MonitorListPage({
                 ))}
               </div>
             )}
-            {!loading && <p className="mt-3 text-xs text-slate-500">{vehicles.length} {t("records")}</p>}
+            {!loading && <p className="text-xs text-slate-500">{vehicles.length} {t("records")}</p>}
           </section>
         )}
 
         {kind === "drivers" && (
-          <section className="card p-4">
+          <section className="monitor-board">
             <select
-              className="input mb-3 w-full sm:w-48"
+              className="input w-full sm:w-56"
               aria-label={t("Filter drivers")}
               value={driverStatus}
               onChange={(e) => setDriverStatus(e.target.value)}
@@ -287,6 +319,7 @@ export function MonitorListPage({
                     className="monitor-item"
                     onClick={() => setSelected({ kind: "driver", id: d.id, title: "Driver details" })}
                   >
+                    <MonitorMark kind="driver" />
                     <span className="monitor-item-main">
                       <span className="monitor-item-title">{d.fullName ?? "—"}</span>
                       <span className="monitor-item-meta">
@@ -294,22 +327,22 @@ export function MonitorListPage({
                         {d.buses?.[0]?.registrationNo ?? t("No vehicle assigned")}
                       </span>
                       <span className="cell-stack">
-                        <Badge tone={tone(d.licenseStatus)}>{d.licenseStatus ?? "—"}</Badge>
-                        <Badge tone={tone(d.status)}>{d.status ?? "—"}</Badge>
+                        <Badge tone={tone(d.licenseStatus)}>{t(labelOf(d.licenseStatus))}</Badge>
+                        <Badge tone={tone(d.status)}>{t(labelOf(d.status))}</Badge>
                       </span>
                     </span>
                   </button>
                 ))}
               </div>
             )}
-            {!loading && <p className="mt-3 text-xs text-slate-500">{drivers.length} {t("records")}</p>}
+            {!loading && <p className="text-xs text-slate-500">{drivers.length} {t("records")}</p>}
           </section>
         )}
 
         {kind === "routes" && (
-          <section className="card p-4">
+          <section className="monitor-board">
             <input
-              className="input mb-3 w-full sm:w-56"
+              className="input w-full sm:w-64"
               aria-label={t("Search routes")}
               placeholder={t("Search code or name")}
               value={routeQ}
@@ -328,12 +361,13 @@ export function MonitorListPage({
                     className="monitor-item"
                     onClick={() => setSelected({ kind: "route", id: r.id, title: "Route details" })}
                   >
+                    <MonitorMark kind="route" />
                     <span className="monitor-item-main">
                       <span className="monitor-item-title">{r.code}</span>
                       <span className="monitor-item-meta">{r.name}</span>
                       <span className="monitor-item-meta">{r.startName} → {r.endName}</span>
                       <span className="cell-stack">
-                        <Badge tone={tone(r.status)}>{r.status ? t(statusLabel(r.status)) : "—"}</Badge>
+                        <Badge tone={tone(r.status)}>{t(labelOf(r.status))}</Badge>
                       </span>
                     </span>
                     <span className="monitor-item-side">
@@ -344,7 +378,7 @@ export function MonitorListPage({
                 ))}
               </div>
             )}
-            {!loading && <p className="mt-3 text-xs text-slate-500">{routes.length} {t("records")}</p>}
+            {!loading && <p className="text-xs text-slate-500">{routes.length} {t("records")}</p>}
           </section>
         )}
       </div>

@@ -470,7 +470,11 @@ export function useI18n() {
 
 export function AuthLoading() {
   const { t } = useI18n();
-  return <div className="auth-shell text-sm text-slate-300">{t("Loading…")}</div>;
+  return (
+    <div className="auth-shell">
+      <div className="auth-shell-main text-sm text-slate-300">{t("Loading…")}</div>
+    </div>
+  );
 }
 
 export function LanguageToggle({ invert = false }: { invert?: boolean }) {

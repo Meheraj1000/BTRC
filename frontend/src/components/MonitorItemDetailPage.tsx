@@ -263,7 +263,8 @@ export function MonitorItemDetail({
         {error ? <div className="mt-4"><ErrorState message={error} /></div> : null}
 
         {bus ? (
-          <div className="mt-4 space-y-4">
+          <div className="detail-body mt-4">
+            <div className="space-y-4">
             <div className="flex flex-wrap gap-1.5">
               <StatusBadge value={bus.operationalStatus} />
               <StatusBadge value={bus.trackingState} />
@@ -271,7 +272,7 @@ export function MonitorItemDetail({
             </div>
             <div className="detail-grid">
               <Field label={t("Registration")} value={bus.registrationNo} />
-              <Field label={t("Type")} value={bus.vehicleType ?? "—"} />
+              <Field label={t("Type")} value={bus.vehicleType ? t(bus.vehicleType.replaceAll("_", " ")) : "—"} />
               <Field label={t("Operator")} value={bus.company?.name ?? "—"} />
               <Field label={t("Driver")} value={bus.driver?.name ?? "—"} />
               <Field
@@ -309,7 +310,8 @@ export function MonitorItemDetail({
                 value={bus.latestLoc?.source === "SIMULATION" || !bus.latestLoc?.source ? t("SIMULATED") : bus.latestLoc.source}
               />
             </div>
-            <div>
+            </div>
+            <div className="detail-map">
               <div className="detail-field-label mb-2">{t("Current location")}</div>
               {mapBuses.length ? (
                 <LiveMap buses={mapBuses} activeBusId={bus.id} />
@@ -317,7 +319,7 @@ export function MonitorItemDetail({
                 <p className="text-sm text-[var(--text-muted)]">{t("No current location")}</p>
               )}
             </div>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="detail-span text-xs text-[var(--text-muted)]">
               {t(bus.verificationLabel ?? "MANUAL / SIMULATED VERIFICATION")}
               {" · "}
               {t("GPS is SIMULATED. Route status is rule-based. Verification is MANUAL / SIMULATED.")}
@@ -326,7 +328,8 @@ export function MonitorItemDetail({
         ) : null}
 
         {driver ? (
-          <div className="mt-4 space-y-4">
+          <div className="detail-body mt-4">
+            <div className="space-y-4">
             <div className="flex flex-wrap gap-1.5">
               <StatusBadge value={driver.status} />
               <StatusBadge value={driver.licenseValidity ?? driver.licenseStatus} />
@@ -350,7 +353,8 @@ export function MonitorItemDetail({
                 value={driver.dutyEligible ? t("Eligible for duty") : t("Not eligible for duty")}
               />
             </div>
-            <div>
+            </div>
+            <div className="detail-map">
               <div className="detail-field-label mb-2">{t("Current location")}</div>
               {!driver.buses?.length ? (
                 <p className="text-sm text-[var(--text-muted)]">{t("No vehicle assigned")}</p>
@@ -372,14 +376,15 @@ export function MonitorItemDetail({
               )}
               {mapBuses.length ? <LiveMap buses={mapBuses} activeBusId={mapBuses[0]?.busId} /> : null}
             </div>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="detail-span text-xs text-[var(--text-muted)]">
               {t(driver.verificationLabel ?? "MANUAL / SIMULATED VERIFICATION")}
             </p>
           </div>
         ) : null}
 
         {route ? (
-          <div className="mt-4 space-y-4">
+          <div className="detail-body mt-4">
+            <div className="space-y-4">
             <div className="flex flex-wrap gap-1.5">
               <StatusBadge value={route.status} />
               {route.isDemo ? <Badge tone="yellow">{t("Demo")}</Badge> : null}
@@ -397,7 +402,8 @@ export function MonitorItemDetail({
               <Field label={t("Vehicles")} value={String(route.assignedVehicleCount ?? route.buses?.length ?? 0)} />
               <Field label={t("Stops")} value={String(route.stops?.length ?? 0)} />
             </div>
-            <div>
+            </div>
+            <div className="detail-map">
               <div className="detail-field-label mb-2">{t("Current location")}</div>
               {mapBuses.length || route.polyline?.length ? (
                 <LiveMap
@@ -427,7 +433,7 @@ export function MonitorItemDetail({
               )}
             </div>
             {route.buses?.length ? (
-              <div>
+              <div className="detail-span">
                 <div className="detail-field-label mb-2">{t("Assigned vehicles")}</div>
                 <ul className="space-y-1 text-sm">
                   {route.buses.map((item) => {
@@ -450,7 +456,7 @@ export function MonitorItemDetail({
               <p className="text-sm text-[var(--text-muted)]">{t("No vehicles are assigned to this route.")}</p>
             )}
             {route.stops?.length ? (
-              <div>
+              <div className="detail-span">
                 <div className="detail-field-label mb-2">{t("Stops")}</div>
                 <ol className="list-decimal space-y-1 pl-5 text-sm">
                   {route.stops.map((stop) => (
@@ -462,7 +468,7 @@ export function MonitorItemDetail({
                 </ol>
               </div>
             ) : null}
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="detail-span text-xs text-[var(--text-muted)]">
               {t("GPS is SIMULATED. Route status is rule-based. Verification is MANUAL / SIMULATED.")}
             </p>
           </div>

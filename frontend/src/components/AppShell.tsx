@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Bell, LogOut, Menu, X } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
+import { SiteFooter } from "@/components/SiteFooter";
 import { homeFor, useAuth } from "@/lib/auth";
 import { notificationsPathFor } from "@/lib/inbox";
 import { LanguageToggle, useI18n } from "@/lib/i18n";
@@ -211,8 +212,9 @@ export function AppShell({
               </button>
             </div>
           </header>
-          <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-3 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none sm:p-4 md:p-6">
-            <div className="mx-auto w-full max-w-[1600px]">{children}</div>
+          <main id="main" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain outline-none">
+            <div className="mx-auto w-full max-w-[1600px] flex-1 p-3 sm:p-4 md:p-6">{children}</div>
+            <SiteFooter />
           </main>
         </div>
       </div>

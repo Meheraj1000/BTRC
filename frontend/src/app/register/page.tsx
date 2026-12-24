@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { SiteFooter } from "@/components/SiteFooter";
 import { useAuth } from "@/lib/auth";
 import { AuthLoading, LanguageToggle, useI18n } from "@/lib/i18n";
 
@@ -41,6 +42,7 @@ function RegisterForm() {
 
   return (
     <div className="auth-shell">
+      <div className="auth-shell-main">
       <form onSubmit={onSubmit} className="auth-panel animate-fade-up">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <BrandMark subtitle={t("Passenger registration")} href="/" />
@@ -84,6 +86,8 @@ function RegisterForm() {
           </Link>
         </p>
       </form>
+      </div>
+      <SiteFooter tone="dark" publicLinks />
     </div>
   );
 }

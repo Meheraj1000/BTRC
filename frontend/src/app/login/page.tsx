@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { SiteFooter } from "@/components/SiteFooter";
 import { homeFor, useAuth } from "@/lib/auth";
 import { AuthLoading, LanguageToggle, useI18n } from "@/lib/i18n";
 
@@ -55,6 +56,7 @@ function LoginForm() {
 
   return (
     <div className="auth-shell">
+      <div className="auth-shell-main">
       <div className="w-full max-w-md animate-fade-up px-0">
         <div className="mb-4 flex justify-end">
           <LanguageToggle invert />
@@ -147,6 +149,8 @@ function LoginForm() {
           <p className="mt-2 text-[var(--text-muted)]">{email}</p>
         </div>
       </div>
+      </div>
+      <SiteFooter tone="dark" publicLinks />
     </div>
   );
 }

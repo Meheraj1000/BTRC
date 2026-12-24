@@ -291,4 +291,11 @@ export const packDash: Record<string, string> = {
   "No vehicles are assigned to this route.": "এই রুটে কোনো যান নির্ধারিত নেই।",
   "Demo": "ডেমো",
   "Routes": "রুট",
+  "National transport safety": "জাতীয় পরিবহন নিরাপত্তা",
+  "Safety": "নিরাপত্তা",
+  "Get started": "শুরু করুন",
+  "Footer": "পাদলেখ",
+  "Practice system": "অনুশীলনের ব্যবস্থা",
+  "Overspeed, route deviation, and accident alerts stay marked for review.":
+    "অতিরিক্ত গতি, রুট থেকে সরে যাওয়া এবং দুর্ঘটনার সতর্কতা পর্যালোচনার জন্য চিহ্নিত থাকে।",
 };

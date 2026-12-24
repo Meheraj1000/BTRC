@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
+import { SiteFooter } from "@/components/SiteFooter";
 import { LanguageToggle, useI18n } from "@/lib/i18n";
 
 export default function HomePage() {
@@ -77,6 +78,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      <SiteFooter tone="dark" publicLinks />
     </div>
   );
 }
