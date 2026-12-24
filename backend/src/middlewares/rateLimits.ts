@@ -11,7 +11,8 @@ function clientKey(req: Request) {
 
 /**
  * Limits (documented for Phase 02):
- * - Auth: 30 / 15 min / IP — brute-force control
+ * - Auth credentials: 30 failed attempts / 15 min / IP — brute-force control
+ *   Session checks (/auth/me, refresh, logout) use the general limit
  * - GPS ingest: 2400 / min / IP — 16 buses @ 2s ≈ 480/min; headroom for demo fleet
  * - GPS read: 180 / min / IP — live/nearby polling
  * Ingest/read GPS limiters are IP-based (simulator shares one IP). Do not tighten
@@ -30,7 +31,6 @@ export const generalLimiter = rateLimit({
   skip: (req) =>
     req.path === "/health" ||
     req.path.startsWith("/api/gps") ||
-    req.path.startsWith("/api/auth") ||
     /^\/api\/media\/[^/]+\/chunk$/.test(req.path),
 });
 
@@ -40,6 +40,7 @@ export const authLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: clientKey,
+  skipSuccessfulRequests: true,
   message: { success: false, message: "Too many authentication attempts", data: null },
 });
 

@@ -37,6 +37,7 @@ export function LiveMap(props: {
   sosLocation?: { lat: number; lng: number; label?: string } | null;
   activeBusId?: string | null;
   onSelect?: (busId: string) => void;
+  routeDetailsHref?: (routeId: string) => string;
   /** When set, the map is limited to these assigned places. Empty means none are assigned. */
   areas?: string[];
 }) {

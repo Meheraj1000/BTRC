@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { ok } from "../lib/apiResponse.js";
 import { authRequired } from "../middlewares/auth.js";
+import { authLimiter } from "../middlewares/rateLimits.js";
 import { validate } from "../middlewares/validate.js";
 import * as auth from "../services/auth.service.js";
 import { passwordSchema } from "../utils/password.js";
@@ -31,7 +32,7 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-router.post("/register", validate(registerSchema), async (req, res, next) => {
+router.post("/register", authLimiter, validate(registerSchema), async (req, res, next) => {
   try {
     const data = await auth.registerPassenger(req.body);
     return ok(res, data, "Account created", 201);
@@ -40,7 +41,7 @@ router.post("/register", validate(registerSchema), async (req, res, next) => {
   }
 });
 
-router.post("/register-driver", validate(registerDriverSchema), async (req, res, next) => {
+router.post("/register-driver", authLimiter, validate(registerDriverSchema), async (req, res, next) => {
   try {
     const data = await auth.registerDriver(req.body);
     return ok(res, data, "Driver registration submitted for Super Admin review", 201);
@@ -49,7 +50,7 @@ router.post("/register-driver", validate(registerDriverSchema), async (req, res,
   }
 });
 
-router.post("/login", validate(loginSchema), async (req, res, next) => {
+router.post("/login", authLimiter, validate(loginSchema), async (req, res, next) => {
   try {
     const data = await auth.login(req.body.email, req.body.password);
     return ok(res, data, "Logged in");
@@ -79,6 +80,7 @@ router.post("/logout", authRequired, async (req, res, next) => {
 router.post(
   "/change-password",
   authRequired,
+  authLimiter,
   validate(z.object({
     currentPassword: z.string().min(1),
     newPassword: passwordSchema,

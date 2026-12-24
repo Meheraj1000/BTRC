@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
@@ -442,6 +443,7 @@ export default function LiveMapInner({
   sosLocation,
   activeBusId,
   onSelect,
+  routeDetailsHref,
   areas,
 }: {
   buses: BusLive[];
@@ -450,6 +452,7 @@ export default function LiveMapInner({
   sosLocation?: { lat: number; lng: number; label?: string } | null;
   activeBusId?: string | null;
   onSelect?: (busId: string) => void;
+  routeDetailsHref?: (routeId: string) => string;
   areas?: string[];
 }) {
   const { t } = useI18n();
@@ -716,21 +719,27 @@ export default function LiveMapInner({
         </MapContainer>
       </div>
       {bdRoutes.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="route-chip-bar" aria-label={t("Routes")}>
           {bdRoutes.map((route) => (
-            <button
+            <div
               key={route.id}
-              type="button"
-              className={`min-h-8 rounded-full border px-3 py-1.5 text-xs font-semibold ${
-                route.id === focusedRoute?.id
-                  ? "border-[var(--brand-700,#004530)] bg-[var(--brand-700,#004530)] text-white"
-                  : "border-slate-200 bg-white text-slate-700"
-              }`}
-              onClick={() => pickRoute(route.id)}
+              className={`route-chip ${route.id === focusedRoute?.id ? "is-active" : ""}`}
             >
-              {route.code ? `${route.code} · ` : ""}
-              {route.name}
-            </button>
+              <button
+                type="button"
+                className="route-chip-main"
+                onClick={() => pickRoute(route.id)}
+                title={route.name}
+              >
+                {route.code ? <span className="route-chip-code">{route.code}</span> : null}
+                <span className="route-chip-name">{route.name}</span>
+              </button>
+              {routeDetailsHref ? (
+                <Link className="route-chip-details" href={routeDetailsHref(route.id)}>
+                  {t("Details")}
+                </Link>
+              ) : null}
+            </div>
           ))}
         </div>
       )}

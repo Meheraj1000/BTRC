@@ -5,7 +5,7 @@ import helmet from "helmet";
 import path from "node:path";
 import { env, isCorsOriginAllowed } from "./config/env.js";
 import { errorHandler, notFound } from "./middlewares/errorHandler.js";
-import { authLimiter, generalLimiter } from "./middlewares/rateLimits.js";
+import { generalLimiter } from "./middlewares/rateLimits.js";
 import authRoutes from "./routes/auth.routes.js";
 import fleetRoutes from "./routes/fleet.routes.js";
 import gpsRoutes from "./routes/gps.routes.js";
@@ -49,7 +49,7 @@ export function createApp() {
   });
 
   const p = env.API_PREFIX;
-  app.use(`${p}/auth`, authLimiter, authRoutes);
+  app.use(`${p}/auth`, authRoutes);
   app.use(`${p}/public`, publicRoutes);
   app.use(`${p}/media`, mediaRoutes);
   app.use(`${p}/gps`, gpsRoutes);
